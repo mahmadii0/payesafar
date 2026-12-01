@@ -2,6 +2,7 @@
 "use strict";
 
 window.connectionView = (() => {
+
     function createElement(tagName, className = "", text = "") {
         const element = document.createElement(tagName);
 
@@ -9,8 +10,8 @@ window.connectionView = (() => {
             element.className = className;
         }
 
-        if (text) {
-            element.textContent = text;
+        if (text !== "") {
+            element.textContent = String(text);
         }
 
         return element;
@@ -34,6 +35,19 @@ window.connectionView = (() => {
     }
 
 
+    function getRequestId(request) {
+        return String(request?.id ?? request?.ID ?? "");
+    }
+
+
+    function getTripId(request) {
+        return request?.trip_id ??
+            request?.trip?.id ??
+            request?.Trip?.ID ??
+            null;
+    }
+
+
     function formatDate(value) {
         if (!value) {
             return "زمان ثبت نشده";
@@ -53,23 +67,28 @@ window.connectionView = (() => {
     }
 
 
-    function getRequestId(request) {
-        return String(request?.id ?? request?.ID ?? "");
-    }
+    function createInformationRow(label, value) {
+        const item = createElement(
+            "div",
+            "connection-detail-row"
+        );
 
+        item.append(
+            createElement("span", "", label),
+            createElement("strong", "", value || "نامشخص")
+        );
 
-    function getTripId(request) {
-        return request?.trip_id ??
-            request?.trip?.id ??
-            request?.Trip?.ID ??
-            null;
+        return item;
     }
 
 
     function showMessage(container, title, message) {
         container.replaceChildren();
 
-        const panel = createElement("section", "connection-message");
+        const panel = createElement(
+            "section",
+            "connection-message"
+        );
 
         panel.append(
             createElement("h1", "", title),
@@ -89,23 +108,18 @@ window.connectionView = (() => {
     }
 
 
-    function createInformationRow(label, value) {
-        const item = createElement("div", "connection-detail-row");
-
-        item.append(
-            createElement("span", "", label),
-            createElement("strong", "", value || "نامشخص")
-        );
-
-        return item;
-    }
-
-
-    function renderConnection(container, trip, contact) {
+    function renderConnection(container, request, trip, contact, state) {
         container.replaceChildren();
 
-        const page = createElement("section", "connection-page");
-        const header = createElement("div", "connection-heading");
+        const page = createElement(
+            "section",
+            "connection-page"
+        );
+
+        const header = createElement(
+            "div",
+            "connection-heading"
+        );
 
         const back = createElement(
             "a",
@@ -124,6 +138,11 @@ window.connectionView = (() => {
             )
         );
 
+        const destinationName =
+            trip.destination_city ||
+            trip.destination_text ||
+            "مقصد سفر";
+
         const title = createElement(
             "h1",
             "connection-title",
@@ -133,18 +152,15 @@ window.connectionView = (() => {
         const description = createElement(
             "p",
             "connection-description",
-            "درخواست هم‌سفری تو پذیرفته شده است. اکنون می‌توانی برای هماهنگی مسیر با همراهت ارتباط بگیری."
+            "درخواست هم‌سفری تو پذیرفته شده است. می‌توانی برای هماهنگی مسیر با همراهت ارتباط بگیری."
         );
 
+
+        // Display the accepted trip information
         const routePanel = createElement(
             "section",
             "connection-route-panel"
         );
-
-        const destinationName =
-            trip.destination_city ||
-            trip.destination_text ||
-            "مقصد سفر";
 
         routePanel.append(
             createElement(
@@ -159,7 +175,10 @@ window.connectionView = (() => {
             )
         );
 
-        const route = createElement("div", "connection-route");
+        const route = createElement(
+            "div",
+            "connection-route"
+        );
 
         const origin = createElement(
             "div",
@@ -167,7 +186,10 @@ window.connectionView = (() => {
         );
 
         origin.append(
-            createElement("span", "connection-point-marker"),
+            createElement(
+                "span",
+                "connection-point-marker"
+            ),
             createElement("strong", "", "دانشگاه"),
             createElement("small", "", "مبدأ")
         );
@@ -187,7 +209,7 @@ window.connectionView = (() => {
         );
 
         route.append(origin, destination);
-        routePanel.append(route);
+
 
         const tripInformation = createElement(
             "div",
@@ -201,16 +223,22 @@ window.connectionView = (() => {
             ),
             createInformationRow(
                 "نوع سفر",
-                trip.type === "inter_city" ? "بین‌شهری" : "درون‌شهری"
+                trip.type === "inter_city"
+                    ? "بین‌شهری"
+                    : "درون‌شهری"
             ),
             createInformationRow(
                 "نقش ثبت‌کننده",
-                trip.role === "driver" ? "راننده" : "مسافر"
+                trip.role === "driver"
+                    ? "راننده"
+                    : "مسافر"
             )
         );
 
-        routePanel.append(tripInformation);
+        routePanel.append(route, tripInformation);
 
+
+        // Contact is displayed only after server-confirmed acceptance
         const contactPanel = createElement(
             "section",
             "connection-contact-panel"
@@ -226,12 +254,15 @@ window.connectionView = (() => {
                 "h2",
                 "",
                 "اکنون می‌توانید هماهنگ شوید."
-            ),
-            createElement(
-                "p",
-                "",
-                "اطلاعات زیر فقط برای هماهنگی همین سفر نمایش داده می‌شود."
             )
+        );
+
+        const contactDescription = state.context.isLocalPreview
+            ? "شماره تماس در این محیط محلی نمایش داده نمی‌شود."
+            : "اطلاعات زیر فقط برای هماهنگی همین سفر نمایش داده می‌شود.";
+
+        contactPanel.append(
+            createElement("p", "", contactDescription)
         );
 
         const contactInformation = createElement(
@@ -242,7 +273,11 @@ window.connectionView = (() => {
         const nameRow = createElement("div", "contact-row");
 
         nameRow.append(
-            createElement("span", "contact-label", "نام و نام خانوادگی"),
+            createElement(
+                "span",
+                "contact-label",
+                "نام و نام خانوادگی"
+            ),
             createElement(
                 "strong",
                 "contact-value",
@@ -253,27 +288,77 @@ window.connectionView = (() => {
         const phoneRow = createElement("div", "contact-row");
 
         phoneRow.append(
-            createElement("span", "contact-label", "شماره تلفن همراه")
+            createElement(
+                "span",
+                "contact-label",
+                "شماره تلفن همراه"
+            )
         );
 
-        const phoneLink = createElement(
-            "a",
-            "contact-phone",
-            contact.phone
-        );
+        if (state.context.isLocalPreview) {
+            phoneRow.append(
+                createElement(
+                    "strong",
+                    "contact-value",
+                    "در محیط محلی قابل نمایش نیست"
+                )
+            );
 
-        phoneLink.href = `tel:${contact.phone}`;
+        } else {
+            const phoneLink = createElement(
+                "a",
+                "contact-phone",
+                contact.phone
+            );
 
-        phoneRow.append(phoneLink);
+            phoneLink.href = `tel:${contact.phone}`;
+            phoneRow.append(phoneLink);
+        }
+
         contactInformation.append(nameRow, phoneRow);
+        contactPanel.append(contactInformation);
+
+
+        // Provide an option to withdraw after acceptance
+        const cancellationArea = createElement(
+            "div",
+            "connection-cancellation"
+        );
+
+        cancellationArea.append(
+            createElement(
+                "p",
+                "",
+                "برنامه‌ات تغییر کرده؟ می‌توانی از این هم‌سفری انصراف بدهی."
+            )
+        );
+
+        const cancelButton = createElement(
+            "button",
+            "connection-cancel-button",
+            "انصراف از هم‌سفری"
+        );
+
+        cancelButton.type = "button";
+
+        cancelButton.addEventListener("click", () => {
+            cancelAcceptedRequest(
+                request,
+                cancelButton,
+                container,
+                state
+            );
+        });
+
+        cancellationArea.append(cancelButton);
 
         contactPanel.append(
-            contactInformation,
             createElement(
                 "p",
                 "connection-privacy-note",
                 "از اطلاعات تماس فقط برای هماهنگی همین سفر استفاده کن و به حریم خصوصی همراهت احترام بگذار."
-            )
+            ),
+            cancellationArea
         );
 
         page.append(
@@ -288,7 +373,104 @@ window.connectionView = (() => {
     }
 
 
-    async function initialize(container, requestId, context) {
+    // Withdraw an accepted request
+    async function cancelAcceptedRequest(
+        request,
+        button,
+        container,
+        state
+    ) {
+        if (state.disposed || state.canceling) {
+            return;
+        }
+
+        const requestId = getRequestId(request);
+
+        if (!requestId) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            "در صورت انصراف، جایگاهت در لابی آزاد می‌شود و راه ارتباطی این سفر دیگر در دسترس نخواهد بود. آیا مطمئنی؟"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        state.canceling = true;
+
+        button.disabled = true;
+        button.textContent = "در حال ثبت انصراف...";
+
+        try {
+            if (!state.context.isLocalPreview) {
+                await window.apiRequest(
+                    `/api/requests/${encodeURIComponent(requestId)}`,
+                    {
+                        method: "DELETE"
+                    }
+                );
+            }
+
+            if (state.disposed) {
+                return;
+            }
+
+            container.replaceChildren();
+
+            const confirmation = createElement(
+                "section",
+                "connection-message connection-cancelled"
+            );
+
+            confirmation.append(
+                createElement(
+                    "span",
+                    "connection-kicker",
+                    "انصراف ثبت شد"
+                ),
+                createElement(
+                    "h1",
+                    "",
+                    "از این هم‌سفری انصراف دادی."
+                ),
+                createElement(
+                    "p",
+                    "",
+                    "درخواست تو لغو شد. جایگاه مربوط به این سفر آزاد شده و اطلاعات تماس آن دیگر نمایش داده نمی‌شود."
+                )
+            );
+
+            const back = createElement(
+                "a",
+                "button button-primary",
+                "بازگشت به پیدا کردن سفر"
+            );
+
+            back.href = "#/discover";
+
+            confirmation.append(back);
+            container.append(confirmation);
+
+        } catch (error) {
+            state.canceling = false;
+
+            button.disabled = false;
+            button.textContent = "انصراف از هم‌سفری";
+
+            const message = createElement(
+                "p",
+                "connection-cancel-error",
+                error.message || "ثبت انصراف انجام نشد. دوباره تلاش کن."
+            );
+
+            button.parentElement.append(message);
+        }
+    }
+
+
+    async function initialize(container, requestId, context, state) {
         container.replaceChildren();
 
         if (!requestId) {
@@ -301,11 +483,37 @@ window.connectionView = (() => {
             return;
         }
 
+        // Use local sample information without exposing real contact details
         if (context.isLocalPreview) {
-            showMessage(
+            const now = Date.now();
+
+            const request = {
+                id: requestId,
+                trip_id: "preview-trip-03",
+                status: "accepted"
+            };
+
+            const trip = {
+                id: "preview-trip-03",
+                type: "inter_city",
+                role: "passenger",
+                destination_city: "شیراز",
+                departure_at: new Date(
+                    now + 4 * 24 * 60 * 60 * 1000
+                ).toISOString()
+            };
+
+            const contact = {
+                name: "دانشجوی همراه",
+                phone: ""
+            };
+
+            renderConnection(
                 container,
-                "درخواست پذیرفته شده است",
-                "ساختار صفحه هماهنگی آماده است. در حالت مشاهده محلی، اطلاعات تماس واقعی دریافت نمی‌شود."
+                request,
+                trip,
+                contact,
+                state
             );
 
             return;
@@ -324,6 +532,10 @@ window.connectionView = (() => {
                 "/api/me/requests"
             );
 
+            if (state.disposed) {
+                return;
+            }
+
             const requests = extractCollection(
                 requestsResult,
                 "requests"
@@ -341,7 +553,7 @@ window.connectionView = (() => {
 
             if (request.status !== "accepted") {
                 throw new Error(
-                    "اطلاعات تماس فقط بعد از پذیرش درخواست قابل مشاهده است."
+                    "اطلاعات تماس فقط پس از پذیرش درخواست قابل مشاهده است."
                 );
             }
 
@@ -365,23 +577,38 @@ window.connectionView = (() => {
                 window.apiRequest(
                     `/api/trips/${encodeURIComponent(tripId)}`
                 ),
+
                 window.apiRequest(
                     `/api/requests/${encodeURIComponent(requestId)}/contact`
                 )
             ]);
 
+            if (state.disposed) {
+                return;
+            }
+
             const trip = tripResult?.trip || tripResult;
             const contact = contactResult?.contact || contactResult;
 
-            if (!contact?.name || !contact?.phone) {
+            if (!contact?.phone || !contact?.name) {
                 throw new Error(
                     "اطلاعات تماس به شکل معتبر دریافت نشد."
                 );
             }
 
-            renderConnection(container, trip, contact);
+            renderConnection(
+                container,
+                request,
+                trip,
+                contact,
+                state
+            );
 
         } catch (error) {
+            if (state.disposed) {
+                return;
+            }
+
             showMessage(
                 container,
                 "اطلاعات هماهنگی در دسترس نیست",
@@ -392,13 +619,21 @@ window.connectionView = (() => {
 
 
     function render(container, requestId, context) {
-        initialize(container, requestId, context);
+        const state = {
+            context,
+            disposed: false,
+            canceling: false
+        };
+
+        initialize(container, requestId, context, state);
 
         return () => {
+            state.disposed = true;
             container.replaceChildren();
         };
     }
 
 
     return { render };
+
 })();

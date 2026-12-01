@@ -1,0 +1,80 @@
+
+/* Accepted request withdrawal */
+.connection-cancellation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #DCE6DC;
+}
+
+.connection-cancellation > p {
+    max-width: 380px;
+    color: var(--color-muted);
+    font-size: 0.68rem;
+    line-height: 1.9;
+}
+
+.connection-cancel-button {
+    min-height: 39px;
+    flex-shrink: 0;
+    padding: 9px 15px;
+    color: #A65B52;
+    background: #FBF1EF;
+    border: 1px solid #ECDAD5;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 650;
+    transition:
+        color var(--transition-fast),
+        background-color var(--transition-fast),
+        border-color var(--transition-fast);
+}
+
+.connection-cancel-button:hover:not(:disabled) {
+    color: #93483F;
+    background: #F5E4E0;
+    border-color: #DDBBB4;
+}
+
+.connection-cancel-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.connection-cancel-error {
+    width: 100%;
+    margin-top: 10px;
+    color: var(--color-danger) !important;
+    font-size: 0.68rem !important;
+    line-height: 1.8;
+}
+
+.connection-message.connection-cancelled {
+    border-color: #D5E7D9;
+    background: #F7FAF6;
+}
+
+.connection-cancelled .connection-kicker {
+    display: block;
+    margin-bottom: 14px;
+}
+
+.connection-cancelled .button {
+    margin-top: 23px;
+}
+
+@media (max-width: 600px) {
+    .connection-cancellation {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .connection-cancel-button {
+        width: 100%;
+    }
+}
