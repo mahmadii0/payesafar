@@ -69,7 +69,10 @@ function setSubmitState(form, isLoading) {
     }
 
     if (isLoading) {
-        button.dataset.originalLabel = labelNode.textContent;
+        if (!button.dataset.originalLabel) {
+            button.dataset.originalLabel = labelNode.textContent;
+        }
+
         labelNode.textContent = "در حال ارسال... ";
         button.disabled = true;
         return;
@@ -138,7 +141,7 @@ loginForm.addEventListener("submit", async (event) => {
             body: credentials
         });
 
-        window.location.href = "index.html";
+        window.location.href = "dashboard.html";
     } catch (error) {
         showAuthMessage(error.message);
     } finally {
@@ -178,7 +181,7 @@ registerForm.addEventListener("submit", async (event) => {
             body: account
         });
 
-        window.location.href = "index.html";
+        window.location.href = "profile.html";
     } catch (error) {
         showAuthMessage(error.message);
     } finally {
