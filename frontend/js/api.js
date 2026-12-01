@@ -22,9 +22,12 @@ window.apiRequest = async function (path, options = {}) {
                     : {}),
                 ...headers
             },
-            body: body === undefined ? undefined : JSON.stringify(body),
+            body: body === undefined
+                ? undefined
+                : JSON.stringify(body),
             signal
         });
+
     } catch (cause) {
         if (cause.name === "AbortError") {
             throw cause;
@@ -38,27 +41,35 @@ window.apiRequest = async function (path, options = {}) {
         throw error;
     }
 
-    let result;
+    let result = null;
 
     try {
-        result = await response.json();
+        const responseText = await response.text();
+
+        if (responseText.trim()) {
+            result = JSON.parse(responseText);
+        }
+
     } catch {
-        const error = new Error("پاسخ دریافتی از سامانه معتبر نیست.");
+        const error = new Error(
+            "پاسخ دریافتی از سامانه معتبر نیست."
+        );
+
         error.status = response.status;
         throw error;
     }
 
-    if (!response.ok || result.error) {
+    if (!response.ok || result?.error) {
         const error = new Error(
-            result.error?.message ||
+            result?.error?.message ||
             "در انجام درخواست مشکلی پیش آمد. دوباره تلاش کنید."
         );
 
         error.status = response.status;
-        error.code = result.error?.code || "REQUEST_FAILED";
+        error.code = result?.error?.code || "REQUEST_FAILED";
 
         throw error;
     }
 
-    return result.data;
+    return result?.data ?? result;
 };

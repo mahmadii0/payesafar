@@ -50,7 +50,7 @@
     font-size: 1rem;
 }
 
-/* Search and filter controls */
+/* Search and filters */
 .discover-filter-section {
     padding: 24px;
     background: #FFFFFF;
@@ -122,8 +122,8 @@
 }
 
 .filter-control option {
-    background: #FFFFFF;
     color: var(--color-ink);
+    background: #FFFFFF;
 }
 
 .filter-actions {
@@ -333,10 +333,10 @@
 
 .trip-owner,
 .trip-meta-item {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 0;
     color: var(--color-muted);
     font-size: 0.68rem;
 }
@@ -356,8 +356,9 @@
     color: #84958B;
 }
 
+/* Trip actions */
 .trip-row-actions {
-    min-width: 123px;
+    min-width: 135px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -365,13 +366,14 @@
 }
 
 .trip-details-button,
-.trip-request-button {
+.trip-request-button,
+.trip-cancel-button {
     min-height: 37px;
     padding: 8px 11px;
     border-radius: 9px;
     font-family: inherit;
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 650;
     text-align: center;
     transition:
         background-color var(--transition-fast),
@@ -409,26 +411,81 @@
     opacity: 1;
 }
 
-.trip-request-button.is-pending {
-    color: #94692D;
-    background: #F7F0E3;
-    border-color: #EDE0C9;
-}
-
 .trip-request-button.is-accepted {
     color: #28674F;
     background: #EAF4EC;
     border-color: #D5E7D9;
 }
 
-.trip-request-button:focus-visible,
+.trip-request-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+}
+
+.trip-request-state {
+    min-height: 31px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 9px;
+    border-radius: 8px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.status-active,
+.status-accepted {
+    color: #2E755B;
+    background: #E8F2EB;
+}
+
+.status-closed,
+.status-rejected {
+    color: #875B50;
+    background: #F5ECE8;
+}
+
+.status-pending {
+    color: #94692D;
+    background: #F7F0E3;
+}
+
+.status-default {
+    color: var(--color-muted);
+    background: var(--color-surface-soft);
+}
+
+.trip-cancel-button {
+    min-height: 33px;
+    color: #A65B52;
+    background: transparent;
+    border: 1px solid #ECDAD5;
+    cursor: pointer;
+}
+
+.trip-cancel-button:hover {
+    color: #96483F;
+    background: #FBF1EF;
+    border-color: #DDBBB4;
+}
+
+.trip-cancel-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
 .trip-details-button:focus-visible,
+.trip-request-button:focus-visible,
+.trip-cancel-button:focus-visible,
 .scope-tab:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
 }
 
-/* Loading and empty results */
+/* Loading and empty states */
 .discover-loading {
     min-height: 210px;
     display: flex;
@@ -487,7 +544,7 @@
     margin-top: 8px;
 }
 
-/* Trip detail dialog */
+/* Trip details dialog */
 .trip-dialog {
     width: min(620px, calc(100% - 30px));
     max-width: 620px;
@@ -665,7 +722,7 @@
     line-height: 2;
 }
 
-/* Compatibility information */
+/* Compatibility */
 .compatibility-panel {
     margin-top: 24px;
     padding: 19px;
@@ -712,8 +769,8 @@
 }
 
 .compatibility-progress-value {
-    display: block;
     height: 100%;
+    display: block;
     background: var(--color-success);
     border-radius: inherit;
     transition: width 300ms ease;
@@ -752,6 +809,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
     padding-top: 18px;
     border-top: 1px solid var(--color-border);
@@ -762,8 +820,26 @@
 }
 
 .dialog-request-state {
+    flex: 1;
     color: var(--color-muted);
     font-size: 0.74rem;
+    line-height: 1.9;
+}
+
+.dialog-cancel-button {
+    min-height: 42px;
+    color: #A65B52 !important;
+    border-color: #ECDAD5 !important;
+}
+
+.dialog-cancel-button:hover {
+    background: #FBF1EF !important;
+    border-color: #DDBBB4 !important;
+}
+
+.dialog-cancel-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
 }
 
 .dialog-error {
@@ -773,7 +849,7 @@
     line-height: 2;
 }
 
-/* Accepted request contact page */
+/* Connection page */
 .connection-page {
     max-width: 760px;
     margin-inline: auto;
@@ -1002,12 +1078,17 @@
     .trip-row-actions {
         grid-column: 2 / -1;
         flex-direction: row;
+        align-items: center;
         justify-content: flex-start;
         min-width: 0;
         padding-right: 0;
     }
 
     .trip-row-actions > * {
+        min-width: 135px;
+    }
+
+    .trip-request-actions {
         min-width: 135px;
     }
 
@@ -1117,21 +1198,35 @@
 
     .trip-row-actions {
         grid-column: 2;
-        display: grid;
-        grid-template-columns: 1fr 1.25fr;
+        display: flex;
+        flex-direction: column;
         gap: 8px;
-        margin-top: 4px;
+        margin-top: 5px;
     }
 
-    .trip-row-actions > * {
-        min-width: 0;
+    .trip-details-button {
+        width: 100%;
     }
 
-    .trip-details-button,
+    .trip-request-actions {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .trip-request-state {
+        flex: 1;
+        min-height: 39px;
+    }
+
+    .trip-cancel-button {
+        min-width: 105px;
+    }
+
     .trip-request-button {
+        width: 100%;
         min-height: 40px;
-        padding-inline: 7px;
-        font-size: 0.65rem;
     }
 
     .trip-dialog-shell {
@@ -1151,6 +1246,19 @@
         column-gap: 7px;
     }
 
+    .trip-dialog-footer {
+        align-items: stretch;
+    }
+
+    .dialog-request-state {
+        flex-basis: 100%;
+    }
+
+    .trip-dialog-footer .button {
+        flex: 1;
+        min-width: 0;
+    }
+
     .connection-route-panel,
     .connection-contact-panel {
         padding: 21px 17px;
@@ -1159,7 +1267,6 @@
     .contact-information {
         grid-template-columns: 1fr;
     }
-
 }
 
 /* Small mobile */
@@ -1197,6 +1304,15 @@
         grid-template-columns: 1fr;
     }
 
+    .trip-request-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .trip-cancel-button {
+        width: 100%;
+    }
+
     .connection-route,
     .connection-trip-information {
         grid-template-columns: 1fr;
@@ -1205,11 +1321,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .discover-spinner {
-        animation: none;
-    }
-
+    .discover-spinner,
     .compatibility-progress-value {
+        animation: none;
         transition: none;
     }
 }

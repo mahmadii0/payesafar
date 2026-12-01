@@ -1,6 +1,14 @@
 
+@font-face {
+    font-family: "Estedad";
+    src: url("../assets/fonts/Estedad-VF.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+}
+
 :root {
-    /* Color System */
+    /* Colors */
     --color-primary: #173E3B;
     --color-primary-hover: #20534E;
     --color-primary-soft: #E8F1ED;
@@ -25,8 +33,8 @@
 
     /* Typography */
     --font-family:
-        "Vazirmatn",
-        "IRANSans",
+        "Estedad",
+        "Noto Sans Arabic",
         Tahoma,
         sans-serif;
 
@@ -37,15 +45,15 @@
     --font-size-xl: 1.25rem;
     --font-size-2xl: 1.5rem;
     --font-size-3xl: 2rem;
+
     --font-size-display: clamp(2.25rem, 4.5vw, 3.75rem);
 
-    --line-height-tight: 1.4;
-    --line-height-normal: 1.8;
-    --line-height-relaxed: 2;
+    --line-height-tight: 1.5;
+    --line-height-normal: 1.85;
+    --line-height-relaxed: 2.05;
 
     /* Layout */
     --container-width: 1200px;
-
     --header-height: 84px;
 
     --space-1: 4px;

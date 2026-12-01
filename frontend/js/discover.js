@@ -27,7 +27,6 @@ window.discoverView = (() => {
     };
 
 
-    // Create DOM elements without injecting HTML
     function createElement(tagName, className = "", text = "") {
         const element = document.createElement(tagName);
 
@@ -43,7 +42,6 @@ window.discoverView = (() => {
     }
 
 
-    // Create lightweight SVG icons
     function createIcon(type, className = "") {
         const namespace = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(namespace, "svg");
@@ -67,14 +65,12 @@ window.discoverView = (() => {
                 }],
                 ["path", { d: "M2 9H22" }]
             ],
-
             location: [
                 ["path", {
                     d: "M20 10C20 15 12 22 12 22C12 22 4 15 4 10C4 5.6 7.6 2 12 2C16.4 2 20 5.6 20 10Z"
                 }],
                 ["circle", { cx: "12", cy: "10", r: "2.5" }]
             ],
-
             calendar: [
                 ["rect", {
                     x: "3",
@@ -85,7 +81,6 @@ window.discoverView = (() => {
                 }],
                 ["path", { d: "M16 3V7M8 3V7M3 10H21" }]
             ],
-
             users: [
                 ["circle", { cx: "9", cy: "8", r: "3" }],
                 ["path", {
@@ -96,18 +91,15 @@ window.discoverView = (() => {
                 }],
                 ["path", { d: "M17 15C19.4 15.7 21 17.5 21 20" }]
             ],
-
             user: [
                 ["circle", { cx: "12", cy: "8", r: "4" }],
                 ["path", {
                     d: "M4 21C4 16.8 7.6 14 12 14C16.4 14 20 16.8 20 21"
                 }]
             ],
-
             close: [
                 ["path", { d: "M18 6L6 18M6 6L18 18" }]
             ],
-
             arrow: [
                 ["path", { d: "M16 10H4M4 10L9 5M4 10L9 15" }]
             ]
@@ -127,7 +119,6 @@ window.discoverView = (() => {
     }
 
 
-    // Normalize Persian and Arabic characters for searching
     function normalizeText(value) {
         return String(value || "")
             .trim()
@@ -269,27 +260,6 @@ window.discoverView = (() => {
     }
 
 
-    function getStatusInfo(status, type) {
-        const statuses = type === "request"
-            ? REQUEST_STATUSES
-            : TRIP_STATUSES;
-
-        const result = statuses[status];
-
-        if (!result) {
-            return {
-                label: "وضعیت نامشخص",
-                className: "status-default"
-            };
-        }
-
-        return {
-            label: result[0],
-            className: result[1]
-        };
-    }
-
-
     function getRequestState(trip, state) {
         const ownerId = getOwnerId(trip);
         const currentUserId = String(
@@ -316,14 +286,40 @@ window.discoverView = (() => {
             return { type: "none" };
         }
 
+        const status = String(request.status || "").toLowerCase();
+
+        if (status === "cancelled" || status === "canceled") {
+            return { type: "none" };
+        }
+
         return {
-            type: request.status || "unknown",
-            id: getRequestId(request)
+            type: status || "unknown",
+            id: getRequestId(request),
+            request
         };
     }
 
 
-    // Generate local sample data for interface review only
+    function getStatusInfo(status, type) {
+        const statuses = type === "request"
+            ? REQUEST_STATUSES
+            : TRIP_STATUSES;
+
+        const result = statuses[status];
+
+        return result
+            ? {
+                label: result[0],
+                className: result[1]
+            }
+            : {
+                label: "وضعیت نامشخص",
+                className: "status-default"
+            };
+    }
+
+
+    // Local data is used only for interface review
     function getPreviewData(context) {
         const now = Date.now();
 
@@ -383,6 +379,15 @@ window.discoverView = (() => {
 
         const requests = [
             {
+                id: "preview-request-01",
+                trip_id: "preview-trip-01",
+                requester_id: context.currentUser?.id,
+                status: "pending",
+                created_at: new Date(
+                    now - 3600000
+                ).toISOString()
+            },
+            {
                 id: "preview-request-03",
                 trip_id: "preview-trip-03",
                 requester_id: context.currentUser?.id,
@@ -393,45 +398,40 @@ window.discoverView = (() => {
             }
         ];
 
-        return {
-            trips,
-            requests
-        };
-    }
-
-
-    // Build the filter form
-    function createFieldLabel(text, control) {
-        const label = createElement("label", "filter-field");
-        const caption = createElement("span", "filter-label", text);
-
-        label.append(caption, control);
-
-        return label;
-    }
-
-
-    function createSelect(id, name, options) {
-        const select = createElement("select", "filter-control");
-
-        select.id = id;
-        select.name = name;
-
-        options.forEach(({ value, label }) => {
-            const option = createElement("option", "", label);
-
-            option.value = value;
-            select.append(option);
-        });
-
-        return select;
+        return { trips, requests };
     }
 
 
     function buildFilterForm() {
         const form = createElement("form", "discover-filters");
-
         form.id = "discoverFilters";
+
+        const createField = (labelText, control) => {
+            const label = createElement("label", "filter-field");
+
+            label.append(
+                createElement("span", "filter-label", labelText),
+                control
+            );
+
+            return label;
+        };
+
+        const createSelect = (id, name, options) => {
+            const select = createElement("select", "filter-control");
+
+            select.id = id;
+            select.name = name;
+
+            options.forEach(({ value, label }) => {
+                const option = createElement("option", "", label);
+
+                option.value = value;
+                select.append(option);
+            });
+
+            return select;
+        };
 
         const typeSelect = createSelect("filterType", "type", [
             { value: "all", label: "همه سفرها" },
@@ -475,11 +475,11 @@ window.discoverView = (() => {
         toInput.id = "filterTo";
 
         form.append(
-            createFieldLabel("نوع سفر", typeSelect),
-            createFieldLabel("نقش موردنظر", roleSelect),
-            createFieldLabel("مقصد", destinationInput),
-            createFieldLabel("از تاریخ", fromInput),
-            createFieldLabel("تا تاریخ", toInput)
+            createField("نوع سفر", typeSelect),
+            createField("نقش موردنظر", roleSelect),
+            createField("مقصد", destinationInput),
+            createField("از تاریخ", fromInput),
+            createField("تا تاریخ", toInput)
         );
 
         const actions = createElement("div", "filter-actions");
@@ -507,7 +507,6 @@ window.discoverView = (() => {
     }
 
 
-    // Build the time category controls
     function createScopeTabs() {
         const wrapper = createElement("div", "discover-scopes");
 
@@ -545,10 +544,8 @@ window.discoverView = (() => {
     }
 
 
-    // Filter trips locally using the loaded dataset
     function getFilteredTrips(state) {
         const filters = state.filters;
-
         const destinationQuery = normalizeText(filters.destination);
 
         const fromDate = filters.from
@@ -559,72 +556,73 @@ window.discoverView = (() => {
             ? new Date(`${filters.to}T23:59:59.999`).getTime()
             : Infinity;
 
-        return state.trips.filter((trip) => {
-            const tripId = getTripId(trip);
+        return state.trips
+            .filter((trip) => {
+                const tripId = getTripId(trip);
 
-            if (tripId === null || tripId === undefined) {
-                return false;
-            }
+                if (tripId === null || tripId === undefined) {
+                    return false;
+                }
 
-            if (trip.status && trip.status !== "active") {
-                return false;
-            }
+                if (trip.status && trip.status !== "active") {
+                    return false;
+                }
 
-            if (
-                filters.type !== "all" &&
-                trip.type !== filters.type
-            ) {
-                return false;
-            }
+                if (
+                    filters.type !== "all" &&
+                    trip.type !== filters.type
+                ) {
+                    return false;
+                }
 
-            if (
-                filters.role !== "all" &&
-                trip.role !== filters.role
-            ) {
-                return false;
-            }
+                if (
+                    filters.role !== "all" &&
+                    trip.role !== filters.role
+                ) {
+                    return false;
+                }
 
-            if (
-                state.activeScope !== "all" &&
-                getTimeCategory(trip) !== state.activeScope
-            ) {
-                return false;
-            }
+                if (
+                    state.activeScope !== "all" &&
+                    getTimeCategory(trip) !== state.activeScope
+                ) {
+                    return false;
+                }
 
-            if (destinationQuery) {
-                const searchableText = normalizeText(
-                    `${getDestination(trip)} ${trip.notes || ""}`
+                if (destinationQuery) {
+                    const searchableText = normalizeText(
+                        `${getDestination(trip)} ${trip.notes || ""}`
+                    );
+
+                    if (!searchableText.includes(destinationQuery)) {
+                        return false;
+                    }
+                }
+
+                const departure = getDepartureTime(trip);
+
+                if (!Number.isNaN(departure)) {
+                    if (departure < fromDate || departure > toDate) {
+                        return false;
+                    }
+                } else if (filters.from || filters.to) {
+                    return false;
+                }
+
+                return true;
+            })
+            .sort((first, second) => {
+                const firstTime = getDepartureTime(first);
+                const secondTime = getDepartureTime(second);
+
+                return (
+                    (Number.isNaN(firstTime) ? Infinity : firstTime) -
+                    (Number.isNaN(secondTime) ? Infinity : secondTime)
                 );
-
-                if (!searchableText.includes(destinationQuery)) {
-                    return false;
-                }
-            }
-
-            const departure = getDepartureTime(trip);
-
-            if (!Number.isNaN(departure)) {
-                if (departure < fromDate || departure > toDate) {
-                    return false;
-                }
-            } else if (filters.from || filters.to) {
-                return false;
-            }
-
-            return true;
-        }).sort((first, second) => {
-            const firstTime = getDepartureTime(first);
-            const secondTime = getDepartureTime(second);
-
-            return (
-                (Number.isNaN(firstTime) ? Infinity : firstTime) -
-                (Number.isNaN(secondTime) ? Infinity : secondTime)
-            );
-        });
+            });
     }
 
 
-    // Display feedback messages
     function showNotice(state, message, type = "info") {
         state.notice.hidden = false;
         state.notice.className = `discover-notice is-${type}`;
@@ -685,10 +683,7 @@ window.discoverView = (() => {
         );
 
         retry.type = "button";
-
-        retry.addEventListener("click", () => {
-            loadTrips(state);
-        });
+        retry.addEventListener("click", () => loadTrips(state));
 
         error.append(retry);
         state.tripList.append(error);
@@ -699,9 +694,11 @@ window.discoverView = (() => {
 
     function createRequestAction(trip, state) {
         const requestState = getRequestState(trip, state);
-        const tripId = String(getTripId(trip));
 
-        if (requestState.type === "accepted" && requestState.id) {
+        if (
+            requestState.type === "accepted" &&
+            requestState.id
+        ) {
             const link = createElement(
                 "a",
                 "trip-request-button is-accepted",
@@ -714,32 +711,79 @@ window.discoverView = (() => {
             return link;
         }
 
-        const labels = {
-            pending: "در انتظار تأیید",
-            accepted: "پذیرفته‌شده",
-            rejected: "درخواست رد شد",
-            owner: "سفر خودت",
-            unknown: "وضعیت نامشخص",
-            none: "درخواست هم‌سفری"
-        };
+        if (requestState.type === "pending") {
+            const wrapper = createElement(
+                "div",
+                "trip-request-actions"
+            );
+
+            const badge = createElement(
+                "span",
+                "trip-request-state status-pending",
+                "در انتظار تأیید"
+            );
+
+            const cancelButton = createElement(
+                "button",
+                "trip-cancel-button",
+                "لغو درخواست"
+            );
+
+            cancelButton.type = "button";
+
+            cancelButton.addEventListener("click", () => {
+                cancelJoinRequest(
+                    trip,
+                    requestState.request,
+                    cancelButton,
+                    state
+                );
+            });
+
+            wrapper.append(badge, cancelButton);
+
+            return wrapper;
+        }
+
+        if (requestState.type === "accepted") {
+            return createElement(
+                "span",
+                "trip-request-state status-accepted",
+                "پذیرفته‌شده"
+            );
+        }
+
+        if (requestState.type === "rejected") {
+            return createElement(
+                "span",
+                "trip-request-state status-rejected",
+                "درخواست رد شد"
+            );
+        }
+
+        if (requestState.type === "owner") {
+            return createElement(
+                "span",
+                "trip-request-state status-default",
+                "سفر خودت"
+            );
+        }
+
+        if (requestState.type === "unknown") {
+            return createElement(
+                "span",
+                "trip-request-state status-default",
+                "وضعیت نامشخص"
+            );
+        }
 
         const button = createElement(
             "button",
             "trip-request-button",
-            labels[requestState.type] || "درخواست هم‌سفری"
+            "درخواست هم‌سفر شدن"
         );
 
         button.type = "button";
-        button.dataset.requestTripId = tripId;
-
-        if (requestState.type === "pending") {
-            button.classList.add("is-pending");
-        }
-
-        if (requestState.type !== "none") {
-            button.disabled = true;
-            return button;
-        }
 
         if (getTimeCategory(trip) === "past") {
             button.disabled = true;
@@ -755,7 +799,6 @@ window.discoverView = (() => {
     }
 
 
-    // Create a trip entry in the result list
     function createTripRow(trip, index, state) {
         const row = createElement("article", "trip-row");
 
@@ -768,7 +811,6 @@ window.discoverView = (() => {
         );
 
         const main = createElement("div", "trip-row-main");
-
         const labelLine = createElement("div", "trip-label-line");
 
         const tripType = createElement(
@@ -814,7 +856,6 @@ window.discoverView = (() => {
         main.append(labelLine, destination, route);
 
         const meta = createElement("div", "trip-row-meta");
-
         const owner = createElement("div", "trip-owner");
 
         owner.append(
@@ -877,7 +918,6 @@ window.discoverView = (() => {
     }
 
 
-    // Render the currently filtered trips
     function renderTripList(state) {
         state.tripList.replaceChildren();
 
@@ -886,7 +926,7 @@ window.discoverView = (() => {
         state.resultCount.textContent =
             `${trips.length.toLocaleString("fa-IR")} سفر`;
 
-        if (trips.length === 0) {
+        if (!trips.length) {
             const empty = createElement("div", "discover-empty");
 
             empty.append(
@@ -967,7 +1007,6 @@ window.discoverView = (() => {
     }
 
 
-    // Load active trips and the user's existing requests
     async function loadTrips(state) {
         if (state.disposed) {
             return;
@@ -989,6 +1028,7 @@ window.discoverView = (() => {
                 const preview = getPreviewData(state.context);
 
                 state.trips = preview.trips;
+
                 state.requestsMap = new Map(
                     preview.requests.map((request) => [
                         String(request.trip_id),
@@ -999,6 +1039,8 @@ window.discoverView = (() => {
                 state.requestsAvailable = true;
 
                 renderTripList(state);
+                syncRequestPolling(state);
+
                 return;
             }
 
@@ -1052,7 +1094,10 @@ window.discoverView = (() => {
             }
 
         } catch (error) {
-            if (error.name === "AbortError" || state.disposed) {
+            if (
+                error.name === "AbortError" ||
+                state.disposed
+            ) {
                 return;
             }
 
@@ -1061,13 +1106,12 @@ window.discoverView = (() => {
     }
 
 
-    // Create the trip detail dialog
     function createDialog(state) {
         const dialog = createElement("dialog", "trip-dialog");
+        dialog.id = "tripDialog";
+
         const shell = createElement("div", "trip-dialog-shell");
-
         const header = createElement("div", "trip-dialog-header");
-
         const headerText = createElement("div");
 
         headerText.append(
@@ -1128,7 +1172,10 @@ window.discoverView = (() => {
             item.append(createIcon(iconName));
         }
 
-        const content = createElement("div", "detail-value-content");
+        const content = createElement(
+            "div",
+            "detail-value-content"
+        );
 
         content.append(
             createElement("span", "", label),
@@ -1141,9 +1188,11 @@ window.discoverView = (() => {
     }
 
 
-    // Render the compatibility score and its explanations
     function renderCompatibility(compatibility) {
-        const section = createElement("section", "compatibility-panel");
+        const section = createElement(
+            "section",
+            "compatibility-panel"
+        );
 
         section.append(
             createElement(
@@ -1222,28 +1271,24 @@ window.discoverView = (() => {
             ? compatibility.reasons
             : [];
 
-        const validReasons = reasons
-            .map((reason) => {
-                if (typeof reason === "string") {
-                    return reason;
-                }
+        const reasonList = createElement(
+            "ul",
+            "compatibility-reasons"
+        );
 
-                return reason?.text || reason?.message || "";
-            })
-            .filter(Boolean);
+        reasons.forEach((reason) => {
+            const message = typeof reason === "string"
+                ? reason
+                : reason?.text || reason?.message;
 
-        if (validReasons.length) {
-            const reasonList = createElement(
-                "ul",
-                "compatibility-reasons"
-            );
-
-            validReasons.forEach((reason) => {
+            if (message) {
                 reasonList.append(
-                    createElement("li", "", reason)
+                    createElement("li", "", message)
                 );
-            });
+            }
+        });
 
+        if (reasonList.children.length) {
             section.append(reasonList);
         }
 
@@ -1271,7 +1316,6 @@ window.discoverView = (() => {
     }
 
 
-    // Render complete trip information inside the dialog
     function renderTripDetails(trip, compatibility, state) {
         const body = state.dialogBody;
         const footer = state.dialogFooter;
@@ -1352,11 +1396,7 @@ window.discoverView = (() => {
             const notes = createElement("section", "detail-notes");
 
             notes.append(
-                createElement(
-                    "h3",
-                    "",
-                    "توضیحات ثبت‌کننده"
-                ),
+                createElement("h3", "", "توضیحات ثبت‌کننده"),
                 createElement("p", "", trip.notes)
             );
 
@@ -1381,7 +1421,36 @@ window.discoverView = (() => {
                 `#/connection/${encodeURIComponent(requestState.id)}`;
 
             footer.append(link);
+            return;
+        }
 
+        if (requestState.type === "pending") {
+            footer.append(
+                createElement(
+                    "p",
+                    "dialog-request-state",
+                    "درخواست تو در انتظار تأیید ثبت‌کننده است."
+                )
+            );
+
+            const cancelButton = createElement(
+                "button",
+                "button button-outline dialog-cancel-button",
+                "لغو درخواست"
+            );
+
+            cancelButton.type = "button";
+
+            cancelButton.addEventListener("click", () => {
+                cancelJoinRequest(
+                    trip,
+                    requestState.request,
+                    cancelButton,
+                    state
+                );
+            });
+
+            footer.append(cancelButton);
             return;
         }
 
@@ -1403,11 +1472,10 @@ window.discoverView = (() => {
         }
 
         const messages = {
-            pending: "درخواست تو در انتظار تأیید ثبت‌کننده است.",
             rejected: "درخواست این سفر قبلاً رد شده است.",
             owner: "این سفر توسط حساب تو ثبت شده است.",
-            accepted: "درخواست پذیرفته شده است؛ شناسه هماهنگی در دسترس نیست.",
-            unknown: "برای بررسی وضعیت درخواست، دوباره تلاش کن."
+            unknown: "برای بررسی وضعیت درخواست، دوباره تلاش کن.",
+            accepted: "درخواست پذیرفته شده است."
         };
 
         footer.append(
@@ -1420,7 +1488,6 @@ window.discoverView = (() => {
     }
 
 
-    // Open a trip and load its detailed information
     async function openTripDetails(trip, state) {
         const token = ++state.detailRequestToken;
 
@@ -1511,20 +1578,37 @@ window.discoverView = (() => {
     }
 
 
-    // Submit a join request and update the UI after success
     async function sendJoinRequest(trip, button, state) {
+        if (state.disposed) {
+            return;
+        }
+
         if (
-            state.disposed ||
-            (!state.requestsAvailable && !state.context.isLocalPreview)
+            !state.requestsAvailable &&
+            !state.context.isLocalPreview
         ) {
+            showNotice(
+                state,
+                "وضعیت درخواست‌های قبلی در دسترس نیست. ابتدا دوباره تلاش کن.",
+                "warning"
+            );
+
             return;
         }
 
         const tripId = String(getTripId(trip));
-
         const existingRequest = state.requestsMap.get(tripId);
+        const existingStatus = String(
+            existingRequest?.status || ""
+        ).toLowerCase();
 
-        if (existingRequest) {
+        if (
+            (
+                existingRequest &&
+                !["cancelled", "canceled"].includes(existingStatus)
+            ) ||
+            state.sendingTripIds.has(tripId)
+        ) {
             return;
         }
 
@@ -1537,6 +1621,8 @@ window.discoverView = (() => {
 
             return;
         }
+
+        state.sendingTripIds.add(tripId);
 
         const previousLabel = button.textContent;
 
@@ -1585,7 +1671,11 @@ window.discoverView = (() => {
 
             renderTripList(state);
 
-            if (state.dialog.open && state.currentDialogTrip) {
+            if (
+                state.dialog.open &&
+                state.currentDialogTrip &&
+                String(getTripId(state.currentDialogTrip)) === tripId
+            ) {
                 renderTripDetails(
                     state.currentDialogTrip,
                     state.currentDialogCompatibility,
@@ -1614,11 +1704,107 @@ window.discoverView = (() => {
                 error.message || "ارسال درخواست انجام نشد. دوباره تلاش کن.",
                 "error"
             );
+
+        } finally {
+            state.sendingTripIds.delete(tripId);
         }
     }
 
 
-    // Refresh request statuses and detect accepted requests
+    async function cancelJoinRequest(trip, request, button, state) {
+        const requestId = getRequestId(request);
+        const tripId = String(getTripId(trip));
+
+        if (!requestId) {
+            showNotice(
+                state,
+                "شناسه درخواست برای لغو در دسترس نیست.",
+                "error"
+            );
+
+            return;
+        }
+
+        if (
+            request.status !== "pending" ||
+            state.cancelingRequestIds.has(String(requestId))
+        ) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            "آیا از لغو درخواست هم‌سفری خود اطمینان داری؟"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        state.cancelingRequestIds.add(String(requestId));
+
+        const previousLabel = button.textContent;
+
+        button.disabled = true;
+        button.textContent = "در حال لغو...";
+
+        try {
+            if (!state.context.isLocalPreview) {
+                await window.apiRequest(
+                    `/api/requests/${encodeURIComponent(requestId)}`,
+                    {
+                        method: "DELETE"
+                    }
+                );
+            }
+
+            if (state.disposed) {
+                return;
+            }
+
+            state.requestsMap.delete(tripId);
+
+            renderTripList(state);
+
+            if (
+                state.dialog.open &&
+                state.currentDialogTrip &&
+                String(getTripId(state.currentDialogTrip)) === tripId
+            ) {
+                renderTripDetails(
+                    state.currentDialogTrip,
+                    state.currentDialogCompatibility,
+                    state
+                );
+            }
+
+            showNotice(
+                state,
+                "درخواست هم‌سفری لغو شد. اکنون می‌توانی در صورت تمایل دوباره درخواست بفرستی.",
+                "success"
+            );
+
+            syncRequestPolling(state);
+
+        } catch (error) {
+            if (state.disposed) {
+                return;
+            }
+
+            button.disabled = false;
+            button.textContent = previousLabel;
+
+            showNotice(
+                state,
+                error.message || "لغو درخواست انجام نشد. دوباره تلاش کن.",
+                "error"
+            );
+
+        } finally {
+            state.cancelingRequestIds.delete(String(requestId));
+        }
+    }
+
+
     async function refreshRequestStatuses(state) {
         if (
             state.disposed ||
@@ -1659,18 +1845,16 @@ window.discoverView = (() => {
                     return;
                 }
 
-                const previousRequest = previousMap.get(tripId);
-
                 updatedMap.set(tripId, request);
 
-                if (
-                    previousRequest?.status !== request.status
-                ) {
+                const previous = previousMap.get(tripId);
+
+                if (previous?.status !== request.status) {
                     statusChanged = true;
                 }
 
                 if (
-                    previousRequest?.status === "pending" &&
+                    previous?.status === "pending" &&
                     request.status === "accepted" &&
                     getRequestId(request)
                 ) {
@@ -1678,7 +1862,7 @@ window.discoverView = (() => {
                 }
 
                 if (
-                    previousRequest?.status === "pending" &&
+                    previous?.status === "pending" &&
                     request.status === "rejected"
                 ) {
                     showNotice(
@@ -1692,10 +1876,10 @@ window.discoverView = (() => {
             state.requestsMap = updatedMap;
 
             if (newlyAcceptedRequest) {
-                const requestId = getRequestId(newlyAcceptedRequest);
-
                 location.hash =
-                    `#/connection/${encodeURIComponent(requestId)}`;
+                    `#/connection/${encodeURIComponent(
+                        getRequestId(newlyAcceptedRequest)
+                    )}`;
 
                 return;
             }
@@ -1703,7 +1887,10 @@ window.discoverView = (() => {
             if (statusChanged) {
                 renderTripList(state);
 
-                if (state.dialog.open && state.currentDialogTrip) {
+                if (
+                    state.dialog.open &&
+                    state.currentDialogTrip
+                ) {
                     renderTripDetails(
                         state.currentDialogTrip,
                         state.currentDialogCompatibility,
@@ -1715,14 +1902,13 @@ window.discoverView = (() => {
             syncRequestPolling(state);
 
         } catch {
-            // Keep the last known request states if polling fails.
+            // Keep the last known request states when polling fails.
         } finally {
             state.pollInFlight = false;
         }
     }
 
 
-    // Manage polling only while pending requests exist
     function stopRequestPolling(state) {
         if (state.pollTimer) {
             window.clearInterval(state.pollTimer);
@@ -1774,7 +1960,9 @@ window.discoverView = (() => {
 
         const hasPendingRequests = Array.from(
             state.requestsMap.values()
-        ).some((request) => request.status === "pending");
+        ).some((request) => {
+            return String(request.status).toLowerCase() === "pending";
+        });
 
         if (hasPendingRequests) {
             startRequestPolling(state);
@@ -1784,7 +1972,6 @@ window.discoverView = (() => {
     }
 
 
-    // Initialize the trip discovery page
     function initializeView(container, context) {
         container.replaceChildren();
 
@@ -1804,6 +1991,9 @@ window.discoverView = (() => {
                 from: "",
                 to: ""
             },
+
+            sendingTripIds: new Set(),
+            cancelingRequestIds: new Set(),
 
             controller: null,
 
@@ -1869,11 +2059,7 @@ window.discoverView = (() => {
                 "",
                 "نقطه آغاز تمام سفرها"
             ),
-            createElement(
-                "strong",
-                "",
-                "دانشگاه"
-            )
+            createElement("strong", "", "دانشگاه")
         );
 
         heading.append(headingContent, headingNote);
@@ -1918,10 +2104,7 @@ window.discoverView = (() => {
             "در حال بارگذاری"
         );
 
-        resultHeader.append(
-            state.scopes,
-            state.resultCount
-        );
+        resultHeader.append(state.scopes, state.resultCount);
 
         state.notice = createElement(
             "div",
@@ -1948,12 +2131,10 @@ window.discoverView = (() => {
 
         container.append(page);
 
-
         state.form.addEventListener("submit", (event) => {
             event.preventDefault();
             applyFilters(state);
         });
-
 
         state.form.addEventListener("reset", () => {
             window.setTimeout(() => {
@@ -1962,7 +2143,6 @@ window.discoverView = (() => {
                 }
             }, 0);
         });
-
 
         state.scopes.addEventListener("click", (event) => {
             const button = event.target.closest("[data-scope]");
@@ -1987,17 +2167,16 @@ window.discoverView = (() => {
             renderTripList(state);
         });
 
-
         loadTrips(state);
 
-
-        // Release page-specific resources when leaving this section
         return () => {
             state.disposed = true;
 
             if (state.controller) {
                 state.controller.abort();
             }
+
+            state.detailRequestToken += 1;
 
             stopRequestPolling(state);
 
