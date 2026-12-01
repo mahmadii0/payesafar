@@ -1,0 +1,88 @@
+
+:root {
+    /* Color System */
+    --color-primary: #173E3B;
+    --color-primary-hover: #20534E;
+    --color-primary-soft: #E8F1ED;
+
+    --color-accent: #C99A6B;
+    --color-accent-soft: #F5EDE4;
+
+    --color-ink: #263632;
+    --color-text: #40514C;
+    --color-muted: #7B8983;
+
+    --color-background: #F7F8F5;
+    --color-surface: #FFFFFF;
+    --color-surface-soft: #F0F3EF;
+
+    --color-border: #E5EAE5;
+    --color-border-strong: #D5DDD6;
+
+    --color-success: #33846B;
+    --color-warning: #B67B39;
+    --color-danger: #C35E59;
+
+    /* Typography */
+    --font-family:
+        "Vazirmatn",
+        "IRANSans",
+        Tahoma,
+        sans-serif;
+
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-size-display: clamp(2.25rem, 4.5vw, 3.75rem);
+
+    --line-height-tight: 1.4;
+    --line-height-normal: 1.8;
+    --line-height-relaxed: 2;
+
+    /* Layout */
+    --container-width: 1200px;
+
+    --header-height: 84px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-20: 80px;
+
+    /* Radius */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --radius-2xl: 30px;
+    --radius-full: 999px;
+
+    /* Shadows */
+    --shadow-sm:
+        0 2px 8px rgba(35, 56, 46, 0.04);
+
+    --shadow-md:
+        0 10px 30px rgba(35, 56, 46, 0.07);
+
+    --shadow-lg:
+        0 20px 60px rgba(21, 49, 42, 0.12);
+
+    /* Transitions */
+    --transition-fast: 150ms ease;
+    --transition-normal: 250ms ease;
+
+    /* Layering */
+    --z-header: 100;
+    --z-menu: 110;
+}

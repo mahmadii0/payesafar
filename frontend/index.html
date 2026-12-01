@@ -1,49 +1,578 @@
-<!doctype html>
-<html lang="en">
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Payesafar Student Travel Matching</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173e3b">
+
+    <meta
+        name="description"
+        content="پایه‌سفر؛ بستری برای پیدا کردن هم‌سفران دانشگاهی با مسیرها و ترجیحات مشترک."
+    >
+
+    <title>پایه‌سفر | هم‌مسیر، هم‌سفر</title>
+
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/pages.css">
+
+    <script src="js/app.js" defer></script>
 </head>
+
 <body>
-<header><h1>Payesafar</h1><p>Find university travel companions. Origin is always <strong>University</strong>.</p></header>
-<main>
-  <section class="card" id="auth-card">
-    <h2>Account</h2><div id="meBox">Loading...</div>
-    <div class="grid two">
-      <form id="registerForm"><h3>Register</h3><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="Email" required><input name="phone" placeholder="Phone" required><input name="password" type="password" placeholder="Password (8+ chars)" required><button>Register</button></form>
-      <form id="loginForm"><h3>Login</h3><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button>Login</button><button type="button" id="logoutBtn">Logout</button></form>
-    </div>
-  </section>
 
-  <section class="card auth-only"><h2>Travel preferences</h2><form id="prefForm" class="grid three">
-    <label>Audio<select name="audio"><option>quiet</option><option>music</option><option>podcast</option></select></label>
-    <label>Talk level<select name="talk_level"><option value="1">1 quiet</option><option value="2">2 medium</option><option value="3">3 talkative</option></select></label>
-    <label><input type="checkbox" name="smokes"> Smokes</label>
-    <label><input type="checkbox" name="accepts_smoking"> Accepts smoking</label>
-    <label>Punctuality<select name="punctuality"><option value="1">1 relaxed</option><option value="2">2 normal</option><option value="3">3 strict</option></select></label>
-    <label>Travel style<select name="travel_style"><option>planned</option><option>flexible</option><option>relaxed</option></select></label>
-    <button>Save preferences</button>
-  </form></section>
+    <!-- Site Header -->
+    <header class="site-header">
+        <div class="container header-inner">
 
-  <section class="card auth-only"><h2>Create trip</h2><form id="tripForm" class="grid two">
-    <label>Type<select name="type" id="tripType"><option value="intra_city">Intra-city</option><option value="inter_city">Inter-city</option></select></label>
-    <label>Role<select name="role"><option value="driver">Driver</option><option value="passenger">Passenger</option></select></label>
-    <input name="destination_text" placeholder="Intra-city destination, e.g. Train station">
-    <input name="destination_city" placeholder="Inter-city destination city">
-    <label>Departure time<input name="departure_at" type="datetime-local" required></label>
-    <input name="max_companions" type="number" min="1" max="20" value="3" placeholder="Max companions">
-    <textarea name="notes" placeholder="Notes"></textarea><button>Create trip</button>
-  </form></section>
+            <a href="index.html" class="brand" aria-label="صفحه اصلی پایه‌سفر">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none">
+                        <path
+                            d="M8 27.5C13.2 27.5 13.8 12.5 20 12.5C26.2 12.5 26.8 27.5 32 27.5"
+                            stroke="currentColor"
+                            stroke-width="2.8"
+                            stroke-linecap="round"
+                        />
+                        <circle cx="8" cy="27.5" r="3.5" fill="currentColor"/>
+                        <circle cx="20" cy="12.5" r="3.5" fill="#C99A6B"/>
+                        <circle cx="32" cy="27.5" r="3.5" fill="currentColor"/>
+                    </svg>
+                </span>
 
-  <section class="card auth-only"><h2>Browse trips</h2><form id="filterForm" class="grid four"><select name="type"><option value="">Any type</option><option value="intra_city">Intra-city</option><option value="inter_city">Inter-city</option></select><select name="role"><option value="">Any role</option><option value="driver">Driver</option><option value="passenger">Passenger</option></select><input name="destination" placeholder="Destination contains"><button>Search</button></form><div id="tripList" class="list"></div></section>
+                <span class="brand-content">
+                    <span class="brand-name">پایه‌سفر</span>
+                    <span class="brand-caption">هم‌مسیر، هم‌سفر</span>
+                </span>
+            </a>
 
-  <section class="card auth-only"><h2>Trip details</h2><div id="tripDetails">Select a trip.</div></section>
-  <section class="card auth-only"><h2>My trips and incoming requests</h2><button id="loadMyTrips">Refresh my trips</button><div id="myTrips" class="list"></div></section>
-  <section class="card auth-only"><h2>My join requests</h2><button id="loadMyRequests">Refresh my requests</button><div id="myRequests" class="list"></div></section>
-  <div id="toast" role="status"></div>
-</main>
-<script src="/static/app.js"></script>
+            <button
+                class="menu-toggle"
+                id="menuToggle"
+                type="button"
+                aria-label="باز کردن منوی ناوبری"
+                aria-expanded="false"
+                aria-controls="mainNavigation"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="main-navigation" id="mainNavigation" aria-label="منوی اصلی">
+
+                <a href="#discover" class="nav-link is-active">
+                    کشف سفرها
+                </a>
+
+                <a href="#how-it-works" class="nav-link">
+                    نحوه کار
+                </a>
+
+                <a href="#privacy" class="nav-link">
+                    اعتماد و امنیت
+                </a>
+
+                <a href="#get-started" class="button button-primary header-cta">
+                    شروع مسیر
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path
+                            d="M16 10H4M4 10L9 5M4 10L9 15"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                </a>
+
+            </nav>
+
+        </div>
+    </header>
+
+
+    <main>
+
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="container">
+
+                <div class="hero-panel">
+
+                    <div class="hero-content">
+
+                        <div class="eyebrow hero-eyebrow">
+                            <span class="eyebrow-dot"></span>
+                            تجربه‌ای متفاوت از سفرهای دانشجویی
+                        </div>
+
+                        <h1 class="hero-title">
+                            هر مسیر،
+                            <br>
+                            <span>با یک همراه</span>
+                            <br>
+                            دلنشین‌تر است.
+                        </h1>
+
+                        <p class="hero-description">
+                            از دانشگاه تا مقصد، هم‌سفرانی پیدا کن که
+                            مسیر، زمان و حتی روحیات سفرشان با تو هماهنگ باشد.
+                        </p>
+
+                        <div class="hero-actions">
+
+                            <a href="#discover" class="button button-light">
+                                کشف سفرهای مشترک
+
+                                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M16 10H4M4 10L9 5M4 10L9 15"
+                                        stroke="currentColor"
+                                        stroke-width="1.7"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                </svg>
+                            </a>
+
+                            <a href="#how-it-works" class="hero-secondary-link">
+                                با نحوه کار آشنا شو
+                            </a>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Decorative Route Illustration -->
+                    <div class="hero-visual" aria-hidden="true">
+
+                        <div class="visual-topline">
+                            <span>مسیرهای مشترک</span>
+                            <span class="visual-status">
+                                <span></span>
+                                دانشگاه تا مقصد
+                            </span>
+                        </div>
+
+                        <div class="route-card">
+
+                            <div class="route-card-header">
+                                <span class="route-label">نقطه آغاز</span>
+                                <span class="route-type">مبدأ ثابت</span>
+                            </div>
+
+                            <div class="route-station">
+                                <span class="station-icon university-icon">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path
+                                            d="M3 9L12 4L21 9M5 10V18M9 10V18M15 10V18M19 10V18M3 20H21M2 9H22"
+                                            stroke="currentColor"
+                                            stroke-width="1.6"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        />
+                                    </svg>
+                                </span>
+
+                                <div class="station-content">
+                                    <strong>دانشگاه</strong>
+                                    <span>نقطه شروع سفرهای مشترک</span>
+                                </div>
+                            </div>
+
+                            <div class="route-connector">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+
+                            <div class="route-station">
+                                <span class="station-icon destination-icon">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path
+                                            d="M20 10C20 15 12 22 12 22C12 22 4 15 4 10C4 5.6 7.6 2 12 2C16.4 2 20 5.6 20 10Z"
+                                            stroke="currentColor"
+                                            stroke-width="1.6"
+                                        />
+                                        <circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.6"/>
+                                    </svg>
+                                </span>
+
+                                <div class="station-content">
+                                    <strong>مقصد دلخواه</strong>
+                                    <span>درون‌شهری یا بین‌شهری</span>
+                                </div>
+                            </div>
+
+
+                            <div class="route-divider"></div>
+
+                            <div class="compatibility-preview">
+
+                                <span class="compatibility-icon">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path
+                                            d="M12 3L14.8 8.6L21 9.5L16.5 13.9L17.6 20L12 17.1L6.4 20L7.5 13.9L3 9.5L9.2 8.6L12 3Z"
+                                            stroke="currentColor"
+                                            stroke-width="1.5"
+                                            stroke-linejoin="round"
+                                        />
+                                    </svg>
+                                </span>
+
+                                <div>
+                                    <strong>هم‌مسیر در مسیر و روحیات</strong>
+                                    <span>فراتر از یک مقصد مشترک</span>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="visual-footnote">
+                            <span class="footnote-line"></span>
+                            <span>یک انتخاب هوشمندانه برای همراهی بهتر</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- Product Introduction -->
+        <section class="intro-section" id="discover">
+
+            <div class="container">
+
+                <div class="section-heading">
+
+                    <div>
+                        <div class="eyebrow">
+                            <span class="eyebrow-dot"></span>
+                            فراتر از هم‌مسیر بودن
+                        </div>
+
+                        <h2>
+                            سفر مشترک،
+                            <span class="text-accent">هماهنگی مشترک</span>
+                        </h2>
+                    </div>
+
+                    <p class="section-description">
+                        پایه‌سفر فقط برای پیدا کردن یک صندلی خالی نیست؛
+                        برای پیدا کردن همراهی است که سفر را به تجربه‌ای بهتر تبدیل کند.
+                    </p>
+
+                </div>
+
+
+                <div class="feature-grid">
+
+                    <article class="feature-card feature-card-main">
+
+                        <div class="feature-icon feature-icon-green">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path
+                                    d="M3 12H21M3 12L8 7M3 12L8 17M21 12L16 7M21 12L16 17"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </div>
+
+                        <span class="feature-number">01</span>
+
+                        <h3>مسیرهای مشترک</h3>
+
+                        <p>
+                            سفرهای درون‌شهری و بین‌شهری را بررسی کن
+                            و همراهانی با مقصد و زمان حرکت مناسب پیدا کن.
+                        </p>
+
+                        <span class="feature-bottom-label">
+                            سفر درون‌شهری و بین‌شهری
+                        </span>
+
+                    </article>
+
+
+                    <article class="feature-card">
+
+                        <div class="feature-icon feature-icon-sand">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path
+                                    d="M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                />
+                            </svg>
+                        </div>
+
+                        <span class="feature-number">02</span>
+
+                        <h3>هماهنگی روحیات</h3>
+
+                        <p>
+                            ترجیحات رفتاری و سبک سفر افراد را مقایسه کن
+                            و با شناخت بیشتری هم‌سفر خود را انتخاب کن.
+                        </p>
+
+                        <span class="feature-bottom-label">
+                            تطبیق ترجیحات سفر
+                        </span>
+
+                    </article>
+
+
+                    <article class="feature-card">
+
+                        <div class="feature-icon feature-icon-blue">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path
+                                    d="M12 22S20 18 20 11V5L12 2L4 5V11C4 18 12 22 12 22Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linejoin="round"
+                                />
+                                <path
+                                    d="M9 12L11 14L15.5 9.5"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </div>
+
+                        <span class="feature-number">03</span>
+
+                        <h3>ارتباط امن‌تر</h3>
+
+                        <p>
+                            درخواست‌ها را بررسی و مدیریت کن.
+                            اطلاعات تماس فقط پس از پذیرش درخواست در دسترس قرار می‌گیرند.
+                        </p>
+
+                        <span class="feature-bottom-label">
+                            حفظ حریم خصوصی
+                        </span>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- How It Works -->
+        <section class="steps-section" id="how-it-works">
+
+            <div class="container">
+
+                <div class="steps-panel">
+
+                    <div class="steps-heading">
+
+                        <div class="eyebrow steps-eyebrow">
+                            شروع یک همراهی
+                        </div>
+
+                        <h2>
+                            از دانشگاه،
+                            <br>
+                            تا یک تجربه مشترک.
+                        </h2>
+
+                        <p>
+                            پیدا کردن هم‌سفر نباید پیچیده باشد.
+                            مسیر هماهنگی را ساده و شفاف طراحی کرده‌ایم.
+                        </p>
+
+                    </div>
+
+
+                    <div class="steps-list">
+
+                        <article class="step-item">
+                            <span class="step-index">۱</span>
+                            <div>
+                                <h3>پروفایل و ترجیحاتت را تکمیل کن</h3>
+                                <p>
+                                    اطلاعات پایه و سبک سفر دلخواهت را مشخص کن.
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="step-item">
+                            <span class="step-index">۲</span>
+                            <div>
+                                <h3>سفر مناسب را پیدا کن</h3>
+                                <p>
+                                    مسیرها، زمان‌ها و میزان سازگاری را بررسی کن.
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="step-item">
+                            <span class="step-index">۳</span>
+                            <div>
+                                <h3>درخواست هم‌سفری بفرست</h3>
+                                <p>
+                                    پس از پذیرش درخواست، برای هماهنگی با همراهت ارتباط بگیر.
+                                </p>
+                            </div>
+                        </article>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Privacy Section -->
+        <section class="privacy-section" id="privacy">
+
+            <div class="container">
+
+                <div class="privacy-card">
+
+                    <div class="privacy-content">
+
+                        <div class="eyebrow privacy-eyebrow">
+                            احترام به حریم خصوصی
+                        </div>
+
+                        <h2>
+                            اعتماد،
+                            <span>پیش‌نیاز هر همراهی است.</span>
+                        </h2>
+
+                        <p>
+                            اطلاعات تماس کاربران تا زمانی که درخواست هم‌سفری
+                            پذیرفته نشده باشد، در اختیار دیگران قرار نمی‌گیرد.
+                            تصمیم‌گیری درباره پذیرش همراه در اختیار ثبت‌کننده سفر است.
+                        </p>
+
+                    </div>
+
+                    <div class="privacy-symbol" aria-hidden="true">
+                        <svg viewBox="0 0 100 100" fill="none">
+                            <path
+                                d="M50 8L84 22V46C84 67 70 84 50 94C30 84 16 67 16 46V22L50 8Z"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            />
+                            <path
+                                d="M35 49L45 59L66 38"
+                                stroke="currentColor"
+                                stroke-width="3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Final CTA -->
+        <section class="final-cta-section" id="get-started">
+
+            <div class="container">
+
+                <div class="final-cta">
+
+                    <div>
+                        <span class="final-cta-label">مسیر بعدی از اینجا آغاز می‌شود</span>
+
+                        <h2>
+                            آماده‌ای هم‌سفر بهتری پیدا کنی؟
+                        </h2>
+                    </div>
+
+                    <a href="#discover" class="button button-primary">
+                        آشنایی با قابلیت‌ها
+
+                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path
+                                d="M16 10H4M4 10L9 5M4 10L9 15"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="site-footer">
+
+        <div class="container footer-inner">
+
+            <a href="index.html" class="brand footer-brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none">
+                        <path
+                            d="M8 27.5C13.2 27.5 13.8 12.5 20 12.5C26.2 12.5 26.8 27.5 32 27.5"
+                            stroke="currentColor"
+                            stroke-width="2.8"
+                            stroke-linecap="round"
+                        />
+                        <circle cx="8" cy="27.5" r="3.5" fill="currentColor"/>
+                        <circle cx="20" cy="12.5" r="3.5" fill="#C99A6B"/>
+                        <circle cx="32" cy="27.5" r="3.5" fill="currentColor"/>
+                    </svg>
+                </span>
+
+                <span class="brand-content">
+                    <span class="brand-name">پایه‌سفر</span>
+                    <span class="brand-caption">هم‌مسیر، هم‌سفر</span>
+                </span>
+            </a>
+
+
+            <p class="footer-copy">
+                بستری برای سفرهای مشترک دانشجویان
+            </p>
+
+
+            <span class="footer-copyright">
+                © <span id="currentYear">2026</span>
+                پایه‌سفر
+            </span>
+
+        </div>
+
+    </footer>
+
 </body>
 </html>
