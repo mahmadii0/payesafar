@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Payesafar Student Travel Matching</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<header><h1>Payesafar</h1><p>Find university travel companions. Origin is always <strong>University</strong>.</p></header>
+<main>
+  <section class="card" id="auth-card">
+    <h2>Account</h2><div id="meBox">Loading...</div>
+    <div class="grid two">
+      <form id="registerForm"><h3>Register</h3><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="Email" required><input name="phone" placeholder="Phone" required><input name="password" type="password" placeholder="Password (8+ chars)" required><button>Register</button></form>
+      <form id="loginForm"><h3>Login</h3><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button>Login</button><button type="button" id="logoutBtn">Logout</button></form>
+    </div>
+  </section>
+
+  <section class="card auth-only"><h2>Travel preferences</h2><form id="prefForm" class="grid three">
+    <label>Audio<select name="audio"><option>quiet</option><option>music</option><option>podcast</option></select></label>
+    <label>Talk level<select name="talk_level"><option value="1">1 quiet</option><option value="2">2 medium</option><option value="3">3 talkative</option></select></label>
+    <label><input type="checkbox" name="smokes"> Smokes</label>
+    <label><input type="checkbox" name="accepts_smoking"> Accepts smoking</label>
+    <label>Punctuality<select name="punctuality"><option value="1">1 relaxed</option><option value="2">2 normal</option><option value="3">3 strict</option></select></label>
+    <label>Travel style<select name="travel_style"><option>planned</option><option>flexible</option><option>relaxed</option></select></label>
+    <button>Save preferences</button>
+  </form></section>
+
+  <section class="card auth-only"><h2>Create trip</h2><form id="tripForm" class="grid two">
+    <label>Type<select name="type" id="tripType"><option value="intra_city">Intra-city</option><option value="inter_city">Inter-city</option></select></label>
+    <label>Role<select name="role"><option value="driver">Driver</option><option value="passenger">Passenger</option></select></label>
+    <input name="destination_text" placeholder="Intra-city destination, e.g. Train station">
+    <input name="destination_city" placeholder="Inter-city destination city">
+    <label>Departure time<input name="departure_at" type="datetime-local" required></label>
+    <input name="max_companions" type="number" min="1" max="20" value="3" placeholder="Max companions">
+    <textarea name="notes" placeholder="Notes"></textarea><button>Create trip</button>
+  </form></section>
+
+  <section class="card auth-only"><h2>Browse trips</h2><form id="filterForm" class="grid four"><select name="type"><option value="">Any type</option><option value="intra_city">Intra-city</option><option value="inter_city">Inter-city</option></select><select name="role"><option value="">Any role</option><option value="driver">Driver</option><option value="passenger">Passenger</option></select><input name="destination" placeholder="Destination contains"><button>Search</button></form><div id="tripList" class="list"></div></section>
+
+  <section class="card auth-only"><h2>Trip details</h2><div id="tripDetails">Select a trip.</div></section>
+  <section class="card auth-only"><h2>My trips and incoming requests</h2><button id="loadMyTrips">Refresh my trips</button><div id="myTrips" class="list"></div></section>
+  <section class="card auth-only"><h2>My join requests</h2><button id="loadMyRequests">Refresh my requests</button><div id="myRequests" class="list"></div></section>
+  <div id="toast" role="status"></div>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
