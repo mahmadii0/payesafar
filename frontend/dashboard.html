@@ -5,11 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#F7F8F5">
-
-    <meta
-        name="description"
-        content="فضای شخصی پایه‌سفر؛ مدیریت سفرها و درخواست‌های هم‌سفری."
-    >
+    <meta name="description" content="فضای شخصی پایه‌سفر؛ مدیریت سفرها و همراهان.">
 
     <title>فضای شخصی | پایه‌سفر</title>
 
@@ -22,12 +18,12 @@
     <script src="js/dashboard.js" defer></script>
 </head>
 
-<body class="dashboard-page">
+<body class="app-page">
 
-    <header class="dashboard-header">
-        <div class="container dashboard-header-inner">
+    <header class="app-header">
+        <div class="container app-header-inner">
 
-            <a href="index.html" class="brand" aria-label="صفحه اصلی پایه‌سفر">
+            <a href="dashboard.html#/overview" class="brand" aria-label="فضای شخصی پایه‌سفر">
                 <span class="brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 40 40" fill="none">
                         <path
@@ -49,26 +45,32 @@
             </a>
 
 
-            <div class="dashboard-header-actions">
+            <div class="app-header-right">
+                <span class="header-context">فضای دانشگاهی تو</span>
 
-                <a href="index.html" class="header-home-link">
-                    صفحه اصلی
+                <a href="index.html" class="public-home-link">
+                    معرفی پلتفرم
+                </a>
+            </div>
+
+
+            <div class="app-user-menu">
+
+                <a
+                    href="dashboard.html#/profile"
+                    class="user-profile-link"
+                    aria-label="مشاهده پروفایل"
+                >
+                    <span class="user-avatar" id="headerAvatar">ه</span>
+                    <span class="user-name" id="headerUserName">حساب کاربری</span>
                 </a>
 
-                <a href="profile.html" class="profile-shortcut" aria-label="پروفایل">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.6"/>
-                        <path
-                            d="M4 21C4 16.8 7.6 14 12 14C16.4 14 20 16.8 20 21"
-                            stroke="currentColor"
-                            stroke-width="1.6"
-                            stroke-linecap="round"
-                        />
-                    </svg>
-                    <span>پروفایل</span>
-                </a>
-
-                <button class="logout-button" id="logoutButton" type="button" hidden>
+                <button
+                    class="app-logout-button"
+                    id="logoutButton"
+                    type="button"
+                    hidden
+                >
                     خروج
                 </button>
 
@@ -78,231 +80,189 @@
     </header>
 
 
-    <main class="container dashboard-main">
+    <div class="container app-layout" id="appLayout" hidden>
 
-        <section class="dashboard-access" id="dashboardAccess" hidden>
+        <aside class="app-sidebar">
 
-            <span class="access-symbol" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                    <rect
-                        x="4"
-                        y="10"
-                        width="16"
-                        height="11"
-                        rx="2"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                    />
-                    <path
-                        d="M8 10V7C8 4.8 9.8 3 12 3C14.2 3 16 4.8 16 7V10"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                    />
-                </svg>
-            </span>
-
-            <h1>فضای شخصی در دسترس نیست</h1>
-
-            <p id="accessMessage">
-                برای مشاهده اطلاعات شخصی، وارد حساب کاربری خود شوید.
-            </p>
-
-            <div class="access-actions">
-                <button class="button button-primary" id="retryDashboard" type="button">
-                    تلاش دوباره
-                </button>
-
-                <a href="login.html" class="button button-outline">
-                    ورود به حساب
-                </a>
+            <div class="sidebar-heading">
+                فضای کاری
             </div>
 
-        </section>
+            <nav class="sidebar-navigation" aria-label="ناوبری اصلی">
+
+                <a href="#/overview" class="sidebar-link" data-route-link="overview">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                        <rect x="13" y="3" width="8" height="5" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                        <rect x="13" y="10" width="8" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                        <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                    </svg>
+                    <span>نمای کلی</span>
+                </a>
 
 
-        <div class="dashboard-content" id="dashboardContent" hidden>
-
-            <section class="dashboard-intro">
-
-                <div class="dashboard-intro-main">
-
-                    <span class="dashboard-kicker">
-                        فضای شخصی پایه‌سفر
-                    </span>
-
-                    <h1>
-                        سلام،
-                        <span id="userName">هم‌سفر</span>
-                    </h1>
-
-                    <p>
-                        مسیرهای پیش رو و فعالیت‌هایت را از اینجا مدیریت کن.
-                    </p>
-
-                </div>
-
-                <div class="intro-side-note">
-                    <span class="intro-note-line"></span>
-                    <span>شروع یک مسیر تازه</span>
-                </div>
-
-            </section>
-
-
-            <section class="dashboard-action-panel" aria-labelledby="actionHeading">
-
-                <div class="action-panel-copy">
-
-                    <span class="action-panel-kicker">
-                        انتخاب با توست
-                    </span>
-
-                    <h2 id="actionHeading">
-                        این بار،
-                        <br>
-                        کدام مسیر را انتخاب می‌کنی؟
-                    </h2>
-
-                    <p>
-                        می‌توانی به سفرهای فعال دیگران بپیوندی
-                        یا سفر خودت را ثبت کنی و هم‌سفر پیدا کنی.
-                    </p>
-
-                    <div class="action-panel-footnote">
-                        <span></span>
-                        مبدأ مشترک سفرها: دانشگاه
-                    </div>
-
+                <div class="sidebar-group-label">
+                    سفرها
                 </div>
 
 
-                <div class="dashboard-action-links">
-
-                    <a href="trips.html" class="dashboard-action dashboard-action-find">
-
-                        <span class="action-number">01</span>
-
-                        <span class="action-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none">
-                                <circle
-                                    cx="10.8"
-                                    cy="10.8"
-                                    r="6.8"
-                                    stroke="currentColor"
-                                    stroke-width="1.7"
-                                />
-                                <path
-                                    d="M16 16L21 21"
-                                    stroke="currentColor"
-                                    stroke-width="1.7"
-                                    stroke-linecap="round"
-                                />
-                            </svg>
-                        </span>
-
-                        <span class="action-label">
-                            <strong>پیدا کردن سفر</strong>
-                            <small>مسیرهای فعال را بررسی کن</small>
-                        </span>
-
-                        <svg class="action-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                            <path
-                                d="M16 10H4M4 10L9 5M4 10L9 15"
-                                stroke="currentColor"
-                                stroke-width="1.7"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                        </svg>
-
-                    </a>
+                <a href="#/discover" class="sidebar-link" data-route-link="discover">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M16 16L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                    <span>پیدا کردن سفر</span>
+                </a>
 
 
-                    <a href="trip-create.html" class="dashboard-action dashboard-action-create">
-
-                        <span class="action-number">02</span>
-
-                        <span class="action-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none">
-                                <path
-                                    d="M12 5V19M5 12H19"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                    stroke-linecap="round"
-                                />
-                            </svg>
-                        </span>
-
-                        <span class="action-label">
-                            <strong>ثبت سفر</strong>
-                            <small>هم‌سفران مسیرت را پیدا کن</small>
-                        </span>
-
-                        <svg class="action-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                            <path
-                                d="M16 10H4M4 10L9 5M4 10L9 15"
-                                stroke="currentColor"
-                                stroke-width="1.7"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                        </svg>
-
-                    </a>
-
-                </div>
-
-            </section>
+                <a href="#/create-trip" class="sidebar-link" data-route-link="create-trip">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                    <span>ثبت سفر</span>
+                </a>
 
 
-            <section class="activity-section" id="dashboardActivity">
+                <a href="#/my-trips" class="sidebar-link" data-route-link="my-trips">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M3 10L12 4L21 10V20H3V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M9 20V14H15V20" stroke="currentColor" stroke-width="1.6"/>
+                    </svg>
+                    <span>سفرهای من</span>
+                </a>
 
-                <div class="activity-heading">
 
-                    <div>
-                        <span class="activity-kicker">ردپای مسیرهای تو</span>
-                        <h2>فعالیت‌های من</h2>
-                    </div>
-
-                    <span class="activity-count" id="activityCount">
-                        در حال بارگذاری
-                    </span>
-
+                <div class="sidebar-group-label">
+                    ارتباطات
                 </div>
 
 
-                <div
-                    class="activity-state"
-                    id="activityState"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <span class="activity-loader" aria-hidden="true"></span>
-                    <span>در حال دریافت فعالیت‌ها...</span>
+                <a href="#/requests" class="sidebar-link" data-route-link="requests">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4 5H20V17H13L8 21V17H4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M8 9H16M8 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>درخواست‌های من</span>
+                </a>
+
+
+                <a href="#/profile" class="sidebar-link" data-route-link="profile">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M4 21C4 16.8 7.6 14 12 14C16.4 14 20 16.8 20 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                    <span>پروفایل و ترجیحات</span>
+                </a>
+
+            </nav>
+
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-footer-mark">پ</div>
+
+                <div>
+                    <strong>پایه‌سفر</strong>
+                    <span>هم‌مسیر، هم‌سفر</span>
                 </div>
 
+            </div>
 
-                <ol class="activity-list" id="activityList" hidden></ol>
+        </aside>
 
 
-                <div class="activity-error" id="activityError" hidden>
-                    <p>دریافت بخشی از فعالیت‌ها با مشکل مواجه شد.</p>
-                    <button class="text-button" id="retryActivity" type="button">
-                        تلاش دوباره
-                    </button>
+        <main class="app-workspace" id="appWorkspace">
+
+            <div class="workspace-topline">
+                <span id="pageBreadcrumb">فضای شخصی / نمای کلی</span>
+                <span class="workspace-indicator">
+                    <span></span>
+                    محیط کاربری
+                </span>
+            </div>
+
+            <div class="view-container" id="viewContainer">
+                <div class="view-loading" role="status">
+                    در حال آماده‌سازی فضای شخصی...
                 </div>
+            </div>
 
-            </section>
+        </main>
 
+    </div>
+
+
+    <div class="app-access-state" id="accessState" hidden>
+
+        <div class="access-state-icon">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="10" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8 10V7C8 4.8 9.8 3 12 3C14.2 3 16 4.8 16 7V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
         </div>
 
-    </main>
+        <h1 id="accessTitle">فضای شخصی در دسترس نیست</h1>
+        <p id="accessMessage">برای ادامه، وارد حساب کاربری خود شو.</p>
+
+        <div class="access-state-actions">
+            <a href="login.html" class="button button-primary">ورود به حساب</a>
+            <a href="index.html" class="button button-outline">صفحه معرفی</a>
+        </div>
+
+    </div>
 
 
-    <footer class="dashboard-footer">
-        <div class="container dashboard-footer-inner">
-            <span>© <span id="dashboardYear">2026</span> پایه‌سفر</span>
+    <nav class="mobile-navigation" id="mobileNavigation" aria-label="ناوبری موبایل" hidden>
+
+        <a href="#/overview" data-route-link="overview">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                <rect x="13" y="3" width="8" height="5" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                <rect x="13" y="10" width="8" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.6"/>
+            </svg>
+            <span>خانه</span>
+        </a>
+
+        <a href="#/discover" data-route-link="discover">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M16 16L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span>پیدا کردن</span>
+        </a>
+
+        <a href="#/create-trip" class="mobile-create-link" data-route-link="create-trip">
+            <span class="mobile-create-icon">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <span>ثبت سفر</span>
+        </a>
+
+        <a href="#/requests" data-route-link="requests">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 5H20V17H13L8 21V17H4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M8 9H16M8 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>درخواست‌ها</span>
+        </a>
+
+        <a href="#/profile" data-route-link="profile">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M4 21C4 16.8 7.6 14 12 14C16.4 14 20 16.8 20 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span>پروفایل</span>
+        </a>
+
+    </nav>
+
+
+    <footer class="app-footer">
+        <div class="container app-footer-inner">
+            <span>© <span id="currentYear">2026</span> پایه‌سفر</span>
             <span>هم‌مسیر، هم‌سفر</span>
         </div>
     </footer>

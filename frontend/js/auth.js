@@ -4,6 +4,7 @@
 const authTabs = document.querySelectorAll("[data-auth-tab]");
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
+
 const authTitle = document.getElementById("authTitle");
 const authDescription = document.getElementById("authDescription");
 const authMessage = document.getElementById("authMessage");
@@ -51,7 +52,7 @@ function clearAuthMessage() {
 }
 
 
-// Preserve the submit button icon during loading
+// Update the submit button without removing its icon
 function setSubmitState(form, isLoading) {
     const button = form.querySelector('[type="submit"]');
 
@@ -74,12 +75,11 @@ function setSubmitState(form, isLoading) {
         }
 
         labelNode.textContent = "در حال ارسال... ";
-        button.disabled = true;
-        return;
+    } else {
+        labelNode.textContent = button.dataset.originalLabel;
     }
 
-    labelNode.textContent = button.dataset.originalLabel || labelNode.textContent;
-    button.disabled = false;
+    button.disabled = isLoading;
 }
 
 
@@ -141,7 +141,8 @@ loginForm.addEventListener("submit", async (event) => {
             body: credentials
         });
 
-        window.location.href = "dashboard.html";
+        window.location.replace("dashboard.html#/overview");
+
     } catch (error) {
         showAuthMessage(error.message);
     } finally {
@@ -181,7 +182,8 @@ registerForm.addEventListener("submit", async (event) => {
             body: account
         });
 
-        window.location.href = "profile.html";
+        window.location.replace("dashboard.html#/profile");
+
     } catch (error) {
         showAuthMessage(error.message);
     } finally {
@@ -190,7 +192,7 @@ registerForm.addEventListener("submit", async (event) => {
 });
 
 
-// Update the footer year
+// Set the current year
 if (authCurrentYear) {
     authCurrentYear.textContent = new Date().getFullYear();
 }

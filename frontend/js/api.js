@@ -25,14 +25,17 @@ window.apiRequest = async function (path, options = {}) {
             body: body === undefined ? undefined : JSON.stringify(body),
             signal
         });
-    } catch (error) {
-        if (error.name === "AbortError") {
-            throw error;
+    } catch (cause) {
+        if (cause.name === "AbortError") {
+            throw cause;
         }
 
-        throw new Error(
-            "ارتباط با سامانه برقرار نشد. لطفاً اتصال خود را بررسی کنید."
+        const error = new Error(
+            "ارتباط با سامانه برقرار نشد. اتصال خود را بررسی کنید."
         );
+
+        error.status = 0;
+        throw error;
     }
 
     let result;
@@ -40,16 +43,21 @@ window.apiRequest = async function (path, options = {}) {
     try {
         result = await response.json();
     } catch {
-        throw new Error(
-            "پاسخ دریافتی از سامانه معتبر نیست."
-        );
+        const error = new Error("پاسخ دریافتی از سامانه معتبر نیست.");
+        error.status = response.status;
+        throw error;
     }
 
     if (!response.ok || result.error) {
-        throw new Error(
+        const error = new Error(
             result.error?.message ||
-            "در انجام درخواست مشکلی پیش آمد. لطفاً دوباره تلاش کنید."
+            "در انجام درخواست مشکلی پیش آمد. دوباره تلاش کنید."
         );
+
+        error.status = response.status;
+        error.code = result.error?.code || "REQUEST_FAILED";
+
+        throw error;
     }
 
     return result.data;
