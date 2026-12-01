@@ -541,6 +541,11 @@ function renderRoute() {
             window.appContext
         ),
 
+        profile: () => window.profileView?.render(
+            viewContainer,
+            window.appContext
+        ),
+
         connection: () => window.connectionView?.render(
             viewContainer,
             segments[1],
