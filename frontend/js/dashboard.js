@@ -17,36 +17,48 @@ const mobileNavigation = document.getElementById("mobileNavigation");
 const currentYear = document.getElementById("currentYear");
 
 let currentUser = null;
+let activeViewCleanup = null;
+
+const isLocalPreview =
+    ["localhost", "127.0.0.1"].includes(location.hostname) &&
+    new URLSearchParams(location.search).get("preview") === "1";
 
 const routeConfig = {
     overview: {
-        title: "نمای کلی",
-        description: "مدیریت فعالیت‌ها و مسیرهای پیش رو."
+        title: "نمای کلی"
     },
     discover: {
-        title: "پیدا کردن سفر",
-        description: "بررسی سفرهای فعال و پیدا کردن هم‌سفر."
+        title: "پیدا کردن سفر"
     },
     "create-trip": {
-        title: "ثبت سفر",
-        description: "ساخت سفر جدید و ایجاد لابی همراهان."
+        title: "ثبت سفر"
     },
     "my-trips": {
-        title: "سفرهای من",
-        description: "مدیریت سفرها و ظرفیت همراهان."
+        title: "سفرهای من"
     },
     requests: {
-        title: "درخواست‌های من",
-        description: "پیگیری درخواست‌های هم‌سفری."
+        title: "درخواست‌های من"
     },
     profile: {
-        title: "پروفایل و ترجیحات",
-        description: "مدیریت اطلاعات و سبک سفر."
+        title: "پروفایل و ترجیحات"
+    },
+    connection: {
+        title: "هماهنگی سفر"
+    }
+};
+
+window.appContext = {
+    get currentUser() {
+        return currentUser;
+    },
+
+    get isLocalPreview() {
+        return isLocalPreview;
     }
 };
 
 
-// Create DOM elements without injecting user-provided HTML
+// Create DOM elements without inserting user-provided HTML
 function createElement(tagName, className = "", text = "") {
     const element = document.createElement(tagName);
 
@@ -62,54 +74,7 @@ function createElement(tagName, className = "", text = "") {
 }
 
 
-// Create lightweight SVG icons
-function createIcon(type, className = "") {
-    const namespace = "http://www.w3.org/2000/svg";
-
-    const svg = document.createElementNS(namespace, "svg");
-
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("fill", "none");
-    svg.setAttribute("aria-hidden", "true");
-
-    if (className) {
-        svg.setAttribute("class", className);
-    }
-
-    if (type === "search") {
-        const circle = document.createElementNS(namespace, "circle");
-        circle.setAttribute("cx", "10.8");
-        circle.setAttribute("cy", "10.8");
-        circle.setAttribute("r", "6.8");
-
-        const path = document.createElementNS(namespace, "path");
-        path.setAttribute("d", "M16 16L21 21");
-
-        svg.append(circle, path);
-
-    } else if (type === "plus") {
-        const path = document.createElementNS(namespace, "path");
-        path.setAttribute("d", "M12 5V19M5 12H19");
-
-        svg.append(path);
-
-    } else if (type === "arrow") {
-        const path = document.createElementNS(namespace, "path");
-        path.setAttribute("d", "M16 10H4M4 10L9 5M4 10L9 15");
-
-        svg.append(path);
-    }
-
-    svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.7");
-    svg.setAttribute("stroke-linecap", "round");
-    svg.setAttribute("stroke-linejoin", "round");
-
-    return svg;
-}
-
-
-// Read the current route from the URL hash
+// Read the current section from the URL
 function getCurrentRoute() {
     const path = location.hash.replace(/^#\/?/, "");
     const segments = path.split("/").filter(Boolean);
@@ -121,7 +86,7 @@ function getCurrentRoute() {
 }
 
 
-// Update the active navigation item
+// Update active navigation links
 function updateNavigation(routeName) {
     document.querySelectorAll("[data-route-link]").forEach((link) => {
         const isActive = link.dataset.routeLink === routeName;
@@ -138,12 +103,13 @@ function updateNavigation(routeName) {
 
 
 function updateBreadcrumb(routeName) {
-    const route = routeConfig[routeName];
+    const title = routeConfig[routeName]?.title || "فضای کاری";
 
-    pageBreadcrumb.textContent = `فضای شخصی / ${route?.title || "بخش موردنظر"}`;
+    pageBreadcrumb.textContent = `فضای شخصی / ${title}`;
 }
 
 
+// Format dates in the university's time zone
 function formatDate(value) {
     if (!value) {
         return "";
@@ -163,7 +129,6 @@ function formatDate(value) {
 }
 
 
-// Support the collection formats used by the API
 function extractCollection(payload, key) {
     if (Array.isArray(payload)) {
         return payload;
@@ -188,7 +153,6 @@ function getDestination(trip) {
 }
 
 
-// Translate request and trip states
 function getStatusInfo(status, type) {
     const tripStatuses = {
         active: ["فعال", "status-active"],
@@ -213,42 +177,98 @@ function getStatusInfo(status, type) {
 }
 
 
-// Build an action link for the overview
-function createActionLink(route, type, title, description, iconName) {
-    const link = createElement(
-        "a",
-        `overview-action-link action-${type}`
-    );
+// Build local sample activities for interface review
+function getPreviewActivities() {
+    const now = Date.now();
 
-    link.href = `#/${route}`;
+    const trips = [
+        {
+            type: "inter_city",
+            role: "driver",
+            destination_city: "اصفهان",
+            created_at: new Date(now - 86400000).toISOString(),
+            departure_at: new Date(now + 86400000).toISOString(),
+            status: "active"
+        }
+    ];
 
-    const icon = createElement("span", "overview-action-icon");
-    icon.append(createIcon(iconName));
+    const requests = [
+        {
+            created_at: new Date(now - 3600000).toISOString(),
+            status: "pending",
+            trip: {
+                destination_city: "شیراز"
+            }
+        }
+    ];
 
-    const copy = createElement("span", "overview-action-copy");
-
-    copy.append(
-        createElement("strong", "", title),
-        createElement("small", "", description)
-    );
-
-    const arrow = createElement("span", "overview-action-arrow");
-    arrow.append(createIcon("arrow"));
-
-    link.append(icon, copy, arrow);
-
-    return link;
+    return [
+        ...trips.map((trip) => ({
+            type: "trip",
+            title: `سفر به ${getDestination(trip)}`,
+            description: `${trip.type === "inter_city" ? "سفر بین‌شهری" : "سفر درون‌شهری"} · ${trip.role === "driver" ? "راننده" : "مسافر"}`,
+            date: trip.created_at,
+            status: trip.status
+        })),
+        ...requests.map((request) => ({
+            type: "request",
+            title: "درخواست هم‌سفری",
+            description: "برای سفر به شیراز",
+            date: request.created_at,
+            status: request.status
+        }))
+    ].sort((a, b) => new Date(b.date) - new Date(a.date));
 }
 
 
-// Render the user's activity overview
-function renderOverview() {
+// Build an activity row safely
+function createActivityItem(activity) {
+    const item = createElement("li", "activity-item");
+
+    const marker = createElement("span", "activity-marker");
+
+    if (activity.type === "request") {
+        marker.classList.add("is-request");
+    }
+
+    const description = createElement("div", "activity-description");
+
+    description.append(
+        createElement("strong", "", activity.title),
+        createElement("p", "", activity.description)
+    );
+
+    const meta = createElement("div", "activity-meta");
+
+    const date = createElement(
+        "span",
+        "activity-date",
+        formatDate(activity.date) || "زمان ثبت نامشخص"
+    );
+
+    const statusInfo = getStatusInfo(activity.status, activity.type);
+
+    const status = createElement(
+        "span",
+        `activity-status ${statusInfo.className}`,
+        statusInfo.label
+    );
+
+    meta.append(date, status);
+    item.append(marker, description, meta);
+
+    return item;
+}
+
+
+// Render the dashboard overview
+async function renderOverview() {
     viewContainer.replaceChildren();
 
     const heading = createElement("section", "overview-heading");
     const headingContent = createElement("div");
-
     const title = createElement("h1");
+
     title.append("سلام، ");
 
     title.append(
@@ -295,23 +315,55 @@ function renderOverview() {
 
     const links = createElement("div", "action-panel-links");
 
-    links.append(
-        createActionLink(
-            "discover",
-            "find",
-            "پیدا کردن سفر",
-            "مسیرهای فعال را بررسی کن",
-            "search"
-        ),
-        createActionLink(
-            "create-trip",
-            "create",
-            "ثبت سفر",
-            "هم‌سفران مسیرت را پیدا کن",
-            "plus"
-        )
+    const findLink = createElement(
+        "a",
+        "overview-action-link action-find"
     );
 
+    findLink.href = "#/discover";
+
+    const findIcon = createElement("span", "overview-action-icon");
+    findIcon.textContent = "⌕";
+
+    const findCopy = createElement("span", "overview-action-copy");
+    findCopy.append(
+        createElement("strong", "", "پیدا کردن سفر"),
+        createElement("small", "", "مسیرهای فعال را بررسی کن")
+    );
+
+    const findArrow = createElement(
+        "span",
+        "overview-action-arrow",
+        "←"
+    );
+
+    findLink.append(findIcon, findCopy, findArrow);
+
+    const createLink = createElement(
+        "a",
+        "overview-action-link action-create"
+    );
+
+    createLink.href = "#/create-trip";
+
+    const createIcon = createElement("span", "overview-action-icon");
+    createIcon.textContent = "+";
+
+    const createCopy = createElement("span", "overview-action-copy");
+    createCopy.append(
+        createElement("strong", "", "ثبت سفر"),
+        createElement("small", "", "هم‌سفران مسیرت را پیدا کن")
+    );
+
+    const createArrow = createElement(
+        "span",
+        "overview-action-arrow",
+        "←"
+    );
+
+    createLink.append(createIcon, createCopy, createArrow);
+
+    links.append(findLink, createLink);
     actionPanel.append(intro, links);
 
     const activitySection = createElement("section", "overview-activity");
@@ -324,7 +376,6 @@ function renderOverview() {
     );
 
     const count = createElement("span", "activity-count", "در حال دریافت");
-    count.id = "activityCount";
 
     activityHeading.append(headingText, count);
 
@@ -334,181 +385,73 @@ function renderOverview() {
         "در حال دریافت فعالیت‌ها..."
     );
 
-    state.id = "activityState";
     state.setAttribute("role", "status");
     state.setAttribute("aria-live", "polite");
 
     const list = createElement("ol", "activity-list");
-    list.id = "activityList";
     list.hidden = true;
 
-    const retryButton = createElement(
-        "button",
-        "activity-retry",
-        "تلاش دوباره"
-    );
-
-    retryButton.id = "retryActivity";
-    retryButton.type = "button";
-    retryButton.hidden = true;
-    retryButton.addEventListener("click", loadActivities);
-
-    activitySection.append(activityHeading, state, list, retryButton);
-
+    activitySection.append(activityHeading, state, list);
     viewContainer.append(heading, actionPanel, activitySection);
 
-    loadActivities();
-}
+    let activities;
 
+    if (isLocalPreview) {
+        activities = getPreviewActivities();
+    } else {
+        const results = await Promise.allSettled([
+            window.apiRequest("/api/me/trips"),
+            window.apiRequest("/api/me/requests")
+        ]);
 
-// Combine trips and requests into one timeline
-function buildActivities(trips, requests) {
-    const tripActivities = trips.map((trip) => ({
-        type: "trip",
-        title: `سفر به ${getDestination(trip)}`,
-        description:
-            `${trip.type === "inter_city" ? "سفر بین‌شهری" : "سفر درون‌شهری"} · ` +
-            `${trip.role === "driver" ? "راننده" : "مسافر"}`,
-        date: trip.created_at || trip.departure_at,
-        status: trip.status
-    }));
+        const trips = results[0].status === "fulfilled"
+            ? extractCollection(results[0].value, "trips")
+            : [];
 
-    const requestActivities = requests.map((request) => {
-        const trip = request.trip || request.Trip || {};
+        const requests = results[1].status === "fulfilled"
+            ? extractCollection(results[1].value, "requests")
+            : [];
 
-        const destination = trip.destination_city || trip.destination_text;
+        if (
+            results[0].status === "rejected" &&
+            results[1].status === "rejected"
+        ) {
+            state.textContent = "دریافت فعالیت‌ها امکان‌پذیر نیست.";
+            count.textContent = "نامشخص";
+            return;
+        }
 
-        return {
-            type: "request",
-            title: "درخواست هم‌سفری",
-            description: destination
-                ? `برای سفر به ${getDestination(trip)}`
-                : "درخواست ارسال‌شده برای هم‌سفری",
-            date: request.created_at,
-            status: request.status
-        };
-    });
-
-    return [...tripActivities, ...requestActivities].sort((a, b) => {
-        return new Date(b.date || 0) - new Date(a.date || 0);
-    });
-}
-
-
-// Create a timeline item using safe DOM operations
-function createActivityItem(activity) {
-    const item = createElement("li", "activity-item");
-    const marker = createElement("span", "activity-marker");
-
-    if (activity.type === "request") {
-        marker.classList.add("is-request");
+        activities = [
+            ...trips.map((trip) => ({
+                type: "trip",
+                title: `سفر به ${getDestination(trip)}`,
+                description: `${trip.type === "inter_city" ? "سفر بین‌شهری" : "سفر درون‌شهری"} · ${trip.role === "driver" ? "راننده" : "مسافر"}`,
+                date: trip.created_at || trip.departure_at,
+                status: trip.status
+            })),
+            ...requests.map((request) => ({
+                type: "request",
+                title: "درخواست هم‌سفری",
+                description: "درخواست ارسال‌شده برای هم‌سفری",
+                date: request.created_at,
+                status: request.status
+            }))
+        ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
     }
-
-    const description = createElement("div", "activity-description");
-
-    description.append(
-        createElement("strong", "", activity.title),
-        createElement("p", "", activity.description)
-    );
-
-    const meta = createElement("div", "activity-meta");
-
-    const date = createElement(
-        "span",
-        "activity-date",
-        formatDate(activity.date) || "زمان ثبت نامشخص"
-    );
-
-    const statusInfo = getStatusInfo(activity.status, activity.type);
-
-    const status = createElement(
-        "span",
-        `activity-status ${statusInfo.className}`,
-        statusInfo.label
-    );
-
-    meta.append(date, status);
-    item.append(marker, description, meta);
-
-    return item;
-}
-
-
-// Show the empty activity state
-function showEmptyActivities() {
-    const state = document.getElementById("activityState");
-    const count = document.getElementById("activityCount");
 
     state.replaceChildren();
-    state.hidden = false;
-    count.textContent = "بدون فعالیت";
 
-    const empty = createElement("div", "activity-empty");
+    if (!activities.length) {
+        state.append(
+            createElement("strong", "", "هنوز فعالیتی ثبت نکرده‌ای."),
+            createElement(
+                "p",
+                "",
+                "اولین سفر یا درخواست هم‌سفری خودت را آغاز کن."
+            )
+        );
 
-    empty.append(
-        createElement("strong", "", "هنوز فعالیتی ثبت نکرده‌ای."),
-        createElement(
-            "p",
-            "",
-            "اولین سفر یا درخواست هم‌سفری خودت را آغاز کن."
-        )
-    );
-
-    state.append(empty);
-}
-
-
-// Load personal trips and sent requests
-async function loadActivities() {
-    const state = document.getElementById("activityState");
-    const list = document.getElementById("activityList");
-    const count = document.getElementById("activityCount");
-    const retryButton = document.getElementById("retryActivity");
-
-    if (!state || !list) {
-        return;
-    }
-
-    state.hidden = false;
-    list.hidden = true;
-    retryButton.hidden = true;
-
-    state.textContent = "در حال دریافت فعالیت‌ها...";
-    count.textContent = "در حال بارگذاری";
-
-    const results = await Promise.allSettled([
-        window.apiRequest("/api/me/trips"),
-        window.apiRequest("/api/me/requests")
-    ]);
-
-    const tripsResult = results[0];
-    const requestsResult = results[1];
-
-    if (
-        tripsResult.status === "rejected" &&
-        requestsResult.status === "rejected"
-    ) {
-        state.textContent = "دریافت فعالیت‌ها امکان‌پذیر نیست.";
-        count.textContent = "نامشخص";
-        retryButton.hidden = false;
-        return;
-    }
-
-    const trips = tripsResult.status === "fulfilled"
-        ? extractCollection(tripsResult.value, "trips")
-        : [];
-
-    const requests = requestsResult.status === "fulfilled"
-        ? extractCollection(requestsResult.value, "requests")
-        : [];
-
-    const activities = buildActivities(trips, requests);
-
-    list.replaceChildren();
-    state.hidden = true;
-
-    if (activities.length === 0) {
-        showEmptyActivities();
+        count.textContent = "بدون فعالیت";
         return;
     }
 
@@ -516,55 +459,14 @@ async function loadActivities() {
         list.append(createActivityItem(activity));
     });
 
-    count.textContent =
-        `${activities.length.toLocaleString("fa-IR")} فعالیت`;
+    count.textContent = `${activities.length.toLocaleString("fa-IR")} فعالیت`;
 
-    if (
-        tripsResult.status === "rejected" ||
-        requestsResult.status === "rejected"
-    ) {
-        count.textContent += " · اطلاعات ناقص";
-    }
-
+    state.hidden = true;
     list.hidden = false;
 }
 
 
-// Display a section that has not been implemented yet
-function renderRoutePlaceholder(routeName) {
-    const route = routeConfig[routeName];
-
-    viewContainer.replaceChildren();
-
-    const panel = createElement("section", "route-placeholder");
-
-    panel.append(
-        createElement("span", "", "فضای کاری پایه‌سفر"),
-        createElement("h1", "", route.title),
-        createElement("p", "", route.description)
-    );
-
-    viewContainer.append(panel);
-}
-
-
-// Render the selected application section
-function renderRoute() {
-    const { name } = getCurrentRoute();
-    const route = routeConfig[name] ? name : "overview";
-
-    updateNavigation(route);
-    updateBreadcrumb(route);
-
-    if (route === "overview") {
-        renderOverview();
-    } else {
-        renderRoutePlaceholder(route);
-    }
-}
-
-
-// Update the account information in the header
+// Update profile information in the header
 function updateHeader(profile) {
     const name = profile?.name?.trim() || "هم‌سفر";
 
@@ -573,7 +475,7 @@ function updateHeader(profile) {
 }
 
 
-// Show authentication or connection feedback
+// Update access error state
 function showAccessState(title, message) {
     appLayout.hidden = true;
     mobileNavigation.hidden = true;
@@ -584,12 +486,98 @@ function showAccessState(title, message) {
 }
 
 
-// Verify the session before showing personal information
+// Render the selected section
+function renderRoute() {
+    const { name, segments } = getCurrentRoute();
+    const route = routeConfig[name] ? name : "overview";
+
+    if (activeViewCleanup) {
+        activeViewCleanup();
+        activeViewCleanup = null;
+    }
+
+    updateNavigation(route);
+    updateBreadcrumb(route);
+
+    if (route === "overview") {
+        renderOverview();
+        return;
+    }
+
+    if (route === "discover" && window.discoverView) {
+        activeViewCleanup = window.discoverView.render(
+            viewContainer,
+            window.appContext
+        );
+
+        return;
+    }
+
+    if (route === "connection" && window.connectionView) {
+        activeViewCleanup = window.connectionView.render(
+            viewContainer,
+            segments[1],
+            window.appContext
+        );
+
+        return;
+    }
+
+    viewContainer.replaceChildren();
+
+    const panel = createElement("section", "route-placeholder");
+
+    panel.append(
+        createElement("span", "", "فضای کاری پایه‌سفر"),
+        createElement("h1", "", routeConfig[route].title),
+        createElement(
+            "p",
+            "",
+            "این بخش در مراحل بعدی توسعه و تکمیل می‌شود."
+        )
+    );
+
+    viewContainer.append(panel);
+}
+
+
+// Initialize a local interface review without connecting to authentication
+function initializeLocalPreview() {
+    currentUser = {
+        id: "local-preview-user",
+        name: "دانشجو"
+    };
+
+    updateHeader(currentUser);
+
+    appLayout.hidden = false;
+    mobileNavigation.hidden = false;
+    accessState.hidden = true;
+    logoutButton.hidden = true;
+
+    if (!location.hash) {
+        history.replaceState(
+            null,
+            "",
+            `${location.pathname}${location.search}#/overview`
+        );
+    }
+
+    renderRoute();
+}
+
+
+// Verify authentication before displaying personal information
 async function initializeDashboard() {
     appLayout.hidden = true;
     mobileNavigation.hidden = true;
     accessState.hidden = true;
     logoutButton.hidden = true;
+
+    if (isLocalPreview) {
+        initializeLocalPreview();
+        return;
+    }
 
     try {
         const profile = await window.apiRequest("/api/me");
