@@ -531,6 +531,16 @@ function renderRoute() {
             window.appContext
         ),
 
+        "my-trips": () => window.accountPagesView?.renderTrips(
+            viewContainer,
+            window.appContext
+        ),
+
+        requests: () => window.accountPagesView?.renderRequests(
+            viewContainer,
+            window.appContext
+        ),
+
         connection: () => window.connectionView?.render(
             viewContainer,
             segments[1],
