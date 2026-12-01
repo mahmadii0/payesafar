@@ -1,0 +1,87 @@
+
+/* Automatic waitlist policy */
+.lobby-queue-policy {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-top: 17px;
+    padding: 17px 19px;
+    background: #F0F5F0;
+    border: 1px solid #DDE9DF;
+    border-radius: 13px;
+}
+
+.lobby-queue-policy-icon {
+    width: 33px;
+    height: 33px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--color-success);
+    background: #E0ECE2;
+    border-radius: 10px;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.lobby-queue-policy-content {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lobby-queue-policy-content > strong {
+    color: var(--color-primary);
+    font-size: 0.77rem;
+}
+
+.lobby-queue-policy-content > p {
+    color: var(--color-text);
+    font-size: 0.68rem;
+    line-height: 2;
+}
+
+.lobby-queue-policy-count {
+    color: var(--color-success);
+    font-size: 0.64rem;
+    font-weight: 700;
+}
+
+.lobby-queue-position {
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    margin-top: 3px;
+    padding: 3px 8px;
+    color: #8A642F;
+    background: #F8F1E5;
+    border-radius: var(--radius-full);
+    font-size: 0.59rem;
+    font-weight: 700;
+    line-height: 1.7;
+}
+
+.lobby-request-card[data-request-id] {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 600px) {
+    .lobby-queue-policy {
+        gap: 10px;
+        padding: 14px 12px;
+    }
+
+    .lobby-queue-policy-icon {
+        width: 30px;
+        height: 30px;
+    }
+
+    .lobby-queue-policy-content > p {
+        font-size: 0.66rem;
+    }
+
+    .lobby-queue-position {
+        font-size: 0.57rem;
+    }
+}

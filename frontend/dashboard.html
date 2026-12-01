@@ -20,6 +20,8 @@
     <link rel="stylesheet" href="css/discover.css">
     <link rel="stylesheet" href="css/trip-workspace.css">
     <link rel="stylesheet" href="css/connection.css">
+    <link rel="stylesheet" href="css/notifications.css">
+    <link rel="stylesheet" href="css/lobby-queue.css">
 
     <script src="js/api.js" defer></script>
     <script src="js/discover.js" defer></script>
@@ -27,6 +29,7 @@
     <script src="js/trip-create.js" defer></script>
     <script src="js/lobby.js" defer></script>
     <script src="js/dashboard.js" defer></script>
+    <script src="js/notifications.js" defer></script>
 </head>
 
 <body class="app-page">
@@ -35,6 +38,7 @@
         <div class="container app-header-inner">
 
             <a href="dashboard.html#/overview" class="brand" aria-label="فضای شخصی پایه‌سفر">
+
                 <span class="brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 40 40" fill="none">
                         <path
@@ -53,14 +57,122 @@
                     <span class="brand-name">پایه‌سفر</span>
                     <span class="brand-caption">هم‌مسیر، هم‌سفر</span>
                 </span>
+
             </a>
+
 
             <div class="app-header-right">
                 <span class="header-context">فضای دانشگاهی تو</span>
                 <a href="index.html" class="public-home-link">معرفی پلتفرم</a>
             </div>
 
+
             <div class="app-user-menu">
+
+                <div
+                    class="notification-menu"
+                    id="notificationMenu"
+                    hidden
+                >
+
+                    <button
+                        class="notification-toggle"
+                        id="notificationToggle"
+                        type="button"
+                        aria-label="اعلان‌ها"
+                        aria-expanded="false"
+                        aria-controls="notificationPanel"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M18 8C18 4.7 15.5 3 12 3C8.5 3 6 4.7 6 8C6 15 3.5 16 3.5 18H20.5C20.5 16 18 15 18 8Z"/>
+                            <path d="M10 21H14"/>
+                        </svg>
+
+                        <span
+                            class="notification-badge"
+                            id="notificationBadge"
+                            hidden
+                            aria-live="polite"
+                        >
+                            ۰
+                        </span>
+                    </button>
+
+
+                    <section
+                        class="notification-panel"
+                        id="notificationPanel"
+                        aria-label="فهرست اعلان‌ها"
+                        hidden
+                    >
+
+                        <div class="notification-panel-heading">
+
+                            <div>
+                                <h2>اعلان‌های تو</h2>
+
+                                <p id="notificationUnreadSummary">
+                                    در حال دریافت
+                                </p>
+                            </div>
+
+                            <button
+                                class="notification-refresh"
+                                id="notificationRefresh"
+                                type="button"
+                                aria-label="به‌روزرسانی اعلان‌ها"
+                                title="به‌روزرسانی"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.7"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M20 7V12H15"/>
+                                    <path d="M4.5 10A8 8 0 0 1 19 6L20 7"/>
+                                    <path d="M4 17V12H9"/>
+                                    <path d="M19.5 14A8 8 0 0 1 5 18L4 17"/>
+                                </svg>
+                            </button>
+
+                        </div>
+
+
+                        <div
+                            class="notification-list"
+                            id="notificationList"
+                            aria-live="polite"
+                        >
+                            <div class="notification-loading">
+                                در حال دریافت اعلان‌ها...
+                            </div>
+                        </div>
+
+
+                        <div
+                            class="notification-feedback"
+                            id="notificationFeedback"
+                            role="status"
+                            hidden
+                        ></div>
+
+                    </section>
+
+                </div>
+
+
                 <a
                     href="dashboard.html#/profile"
                     class="user-profile-link"
@@ -70,6 +182,7 @@
                     <span class="user-name" id="headerUserName">حساب کاربری</span>
                 </a>
 
+
                 <button
                     class="app-logout-button"
                     id="logoutButton"
@@ -78,6 +191,7 @@
                 >
                     خروج
                 </button>
+
             </div>
 
         </div>

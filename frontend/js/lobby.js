@@ -55,27 +55,10 @@ window.lobbyView = (() => {
     }
 
 
-    function getRequesterId(request) {
-        return String(
-            request?.requester_id ??
-            request?.requester?.id ??
-            request?.user?.id ??
-            ""
-        );
-    }
-
-
     function getDestination(trip) {
         return trip?.destination_city ||
             trip?.destination_text ||
             "مقصد مشخص‌نشده";
-    }
-
-
-    function getTripType(type) {
-        return type === "inter_city"
-            ? "سفر بین‌شهری"
-            : "سفر درون‌شهری";
     }
 
 
@@ -114,6 +97,85 @@ window.lobbyView = (() => {
     }
 
 
+    function getRequestTimestamp(request) {
+        const timestamp = new Date(
+            request?.created_at || 0
+        ).getTime();
+
+        return Number.isNaN(timestamp) ? Infinity : timestamp;
+    }
+
+
+    // Keep accepted passengers in stable seat order
+    function getSortedAccepted(requests) {
+        return requests
+            .filter((request) => getRequestStatus(request) === "accepted")
+            .sort((first, second) => {
+                const firstSeat = Number(
+                    first.seat_number ??
+                    first.metadata?.seat_number ??
+                    0
+                );
+
+                const secondSeat = Number(
+                    second.seat_number ??
+                    second.metadata?.seat_number ??
+                    0
+                );
+
+                if (
+                    firstSeat > 0 &&
+                    secondSeat > 0 &&
+                    firstSeat !== secondSeat
+                ) {
+                    return firstSeat - secondSeat;
+                }
+
+                const firstDate = new Date(
+                    first.decided_at ||
+                    first.accepted_at ||
+                    first.created_at ||
+                    0
+                ).getTime();
+
+                const secondDate = new Date(
+                    second.decided_at ||
+                    second.accepted_at ||
+                    second.created_at ||
+                    0
+                ).getTime();
+
+                if (firstDate !== secondDate) {
+                    return firstDate - secondDate;
+                }
+
+                return String(getRequestId(first)).localeCompare(
+                    String(getRequestId(second))
+                );
+            });
+    }
+
+
+    // Order waiting requests by submission time
+    function getSortedPending(requests) {
+        return requests
+            .filter((request) => getRequestStatus(request) === "pending")
+            .sort((first, second) => {
+                const timeDifference =
+                    getRequestTimestamp(first) -
+                    getRequestTimestamp(second);
+
+                if (timeDifference !== 0) {
+                    return timeDifference;
+                }
+
+                return String(getRequestId(first)).localeCompare(
+                    String(getRequestId(second))
+                );
+            });
+    }
+
+
     function getPreviewData(tripId, context) {
         let trip = null;
 
@@ -123,6 +185,7 @@ window.lobbyView = (() => {
             );
 
             trip = saved ? JSON.parse(saved) : null;
+
         } catch {
             trip = null;
         }
@@ -162,18 +225,21 @@ window.lobbyView = (() => {
             requests = savedRequests
                 ? JSON.parse(savedRequests)
                 : [];
+
         } catch {
             requests = [];
         }
 
         if (!requests.length) {
+            const now = Date.now();
+
             requests = [
                 {
                     id: `${tripId}-request-1`,
                     trip_id: tripId,
                     status: "pending",
                     created_at: new Date(
-                        Date.now() - 30 * 60 * 1000
+                        now - 30 * 60 * 1000
                     ).toISOString(),
                     requester: {
                         id: "preview-student-01",
@@ -192,7 +258,7 @@ window.lobbyView = (() => {
                     trip_id: tripId,
                     status: "pending",
                     created_at: new Date(
-                        Date.now() - 15 * 60 * 1000
+                        now - 15 * 60 * 1000
                     ).toISOString(),
                     requester: {
                         id: "preview-student-02",
@@ -213,7 +279,7 @@ window.lobbyView = (() => {
                     JSON.stringify(requests)
                 );
             } catch {
-                // Keep the local state available for the current view.
+                // Keep local state available for the current view.
             }
         }
 
@@ -222,6 +288,10 @@ window.lobbyView = (() => {
 
 
     function showNotice(state, message, type = "success") {
+        if (!state.notice) {
+            return;
+        }
+
         state.notice.hidden = false;
         state.notice.className = `lobby-notice is-${type}`;
         state.notice.textContent = message;
@@ -234,7 +304,11 @@ window.lobbyView = (() => {
         const panel = createElement("section", "lobby-error");
 
         panel.append(
-            createElement("h1", "", "اطلاعات لابی دریافت نشد."),
+            createElement(
+                "h1",
+                "",
+                "اطلاعات لابی دریافت نشد."
+            ),
             createElement("p", "", message)
         );
 
@@ -271,7 +345,11 @@ window.lobbyView = (() => {
             "lobby-capacity"
         );
 
-        const remaining = Math.max(0, capacity - acceptedCount);
+        const remaining = Math.max(
+            0,
+            capacity - acceptedCount
+        );
+
         const percentage = capacity > 0
             ? Math.min(100, acceptedCount / capacity * 100)
             : 0;
@@ -324,7 +402,9 @@ window.lobbyView = (() => {
             createElement(
                 "span",
                 "",
-                remaining === 0 ? "ظرفیت تکمیل شده" : "آماده پذیرش همراه"
+                remaining === 0
+                    ? "ظرفیت تکمیل شده"
+                    : "آماده پذیرش همراه"
             )
         );
 
@@ -334,32 +414,98 @@ window.lobbyView = (() => {
     }
 
 
-    function getSortedAccepted(requests) {
-        return requests
-            .filter((request) => getRequestStatus(request) === "accepted")
-            .sort((first, second) => {
-                const firstDate = new Date(
-                    first.decided_at ||
-                    first.accepted_at ||
-                    first.created_at ||
-                    0
-                ).getTime();
+    function createQueuePolicy(pendingCount, remainingCapacity) {
+        const policy = createElement(
+            "aside",
+            "lobby-queue-policy"
+        );
 
-                const secondDate = new Date(
-                    second.decided_at ||
-                    second.accepted_at ||
-                    second.created_at ||
-                    0
-                ).getTime();
+        const icon = createElement(
+            "span",
+            "lobby-queue-policy-icon",
+            "↳"
+        );
 
-                if (firstDate !== secondDate) {
-                    return firstDate - secondDate;
-                }
+        const content = createElement(
+            "div",
+            "lobby-queue-policy-content"
+        );
 
-                return String(getRequestId(first)).localeCompare(
-                    String(getRequestId(second))
-                );
-            });
+        const title = createElement(
+            "strong",
+            "",
+            "سیاست صف جایگزینی"
+        );
+
+        let message;
+
+        if (pendingCount === 0) {
+            message =
+                "در حال حاضر درخواست منتظری وجود ندارد. درخواست‌های جدید پس از ثبت، بر اساس زمان ارسال در صف قرار می‌گیرند.";
+
+        } else if (remainingCapacity === 0) {
+            message =
+                "ظرفیت لابی تکمیل است. اگر یکی از همراهان پذیرفته‌شده انصراف دهد، قدیمی‌ترین درخواست معتبر به‌صورت خودکار جایگزین او می‌شود.";
+
+        } else {
+            message =
+                "درخواست‌ها بر اساس زمان ثبت مرتب شده‌اند. اگر ظرفیت تکمیل باشد و یکی از همراهان انصراف دهد، اولین درخواست معتبر صف به‌صورت خودکار پذیرفته می‌شود.";
+        }
+
+        const description = createElement(
+            "p",
+            "",
+            message
+        );
+
+        const count = createElement(
+            "span",
+            "lobby-queue-policy-count",
+            `${pendingCount.toLocaleString("fa-IR")} درخواست در صف انتظار`
+        );
+
+        content.append(title, description, count);
+        policy.append(icon, content);
+
+        return policy;
+    }
+
+
+    // Keep passenger positions stable when the server provides seat numbers
+    function buildSeatAssignments(capacity, acceptedRequests) {
+        const seats = Array(capacity).fill(null);
+        const unassigned = [];
+
+        acceptedRequests.forEach((request) => {
+            const seatNumber = Number(
+                request.seat_number ??
+                request.metadata?.seat_number ??
+                0
+            );
+
+            if (
+                Number.isInteger(seatNumber) &&
+                seatNumber >= 1 &&
+                seatNumber <= capacity &&
+                !seats[seatNumber - 1]
+            ) {
+                seats[seatNumber - 1] = request;
+            } else {
+                unassigned.push(request);
+            }
+        });
+
+        unassigned.forEach((request) => {
+            const availableIndex = seats.findIndex(
+                (seat) => seat === null
+            );
+
+            if (availableIndex !== -1) {
+                seats[availableIndex] = request;
+            }
+        });
+
+        return seats;
     }
 
 
@@ -371,10 +517,9 @@ window.lobbyView = (() => {
 
         const icon = createElement(
             "span",
-            "lobby-slot-icon"
+            "lobby-slot-icon",
+            request ? "✓" : "+"
         );
-
-        icon.textContent = request ? "✓" : "+";
 
         const slotNumber = createElement(
             "span",
@@ -393,7 +538,9 @@ window.lobbyView = (() => {
         const status = createElement(
             "span",
             "lobby-slot-status",
-            request ? "تأیید شده" : "جایگاه خالی"
+            request
+                ? "تأیید شده"
+                : "جایگاه خالی"
         );
 
         slot.append(icon, slotNumber, name, status);
@@ -416,7 +563,11 @@ window.lobbyView = (() => {
         );
 
         heading.append(
-            createElement("h2", "", "جایگاه‌های همراهان"),
+            createElement(
+                "h2",
+                "",
+                "جایگاه‌های همراهان"
+            ),
             createElement(
                 "span",
                 "",
@@ -424,29 +575,37 @@ window.lobbyView = (() => {
             )
         );
 
-        const grid = createElement("div", "lobby-seats-grid");
+        const grid = createElement(
+            "div",
+            "lobby-seats-grid"
+        );
 
         const slotsToDisplay = Math.min(capacity, 20);
+
+        const assignments = buildSeatAssignments(
+            slotsToDisplay,
+            acceptedRequests
+        );
 
         for (let index = 0; index < slotsToDisplay; index += 1) {
             grid.append(
                 createLobbySlot(
                     index + 1,
-                    acceptedRequests[index] || null
+                    assignments[index]
                 )
             );
         }
 
-        if (capacity > slotsToDisplay) {
-            const note = createElement(
-                "p",
-                "lobby-capacity-warning",
-                "تعداد ظرفیت از حد نمایش این صفحه بیشتر است."
-            );
+        section.append(heading, grid);
 
-            section.append(heading, grid, note);
-        } else {
-            section.append(heading, grid);
+        if (capacity > slotsToDisplay) {
+            section.append(
+                createElement(
+                    "p",
+                    "lobby-capacity-warning",
+                    "تعداد ظرفیت از حد نمایش این صفحه بیشتر است."
+                )
+            );
         }
 
         if (acceptedRequests.length > capacity) {
@@ -472,7 +631,9 @@ window.lobbyView = (() => {
         );
 
         if (score === null) {
-            summary.textContent = "اطلاعات سازگاری در دسترس نیست.";
+            summary.textContent =
+                "اطلاعات سازگاری در دسترس نیست.";
+
             return summary;
         }
 
@@ -482,18 +643,29 @@ window.lobbyView = (() => {
                 "",
                 `${score.toLocaleString("fa-IR")}٪`
             ),
-            createElement("span", "", "سازگاری روحیات")
+            createElement(
+                "span",
+                "",
+                "سازگاری روحیات"
+            )
         );
 
         return summary;
     }
 
 
-    function createRequestCard(request, state, remainingCapacity) {
+    function createRequestCard(
+        request,
+        state,
+        remainingCapacity,
+        queuePosition
+    ) {
         const card = createElement(
             "article",
             "lobby-request-card"
         );
+
+        card.dataset.requestId = String(getRequestId(request) || "");
 
         const requester = createElement(
             "div",
@@ -521,6 +693,11 @@ window.lobbyView = (() => {
                 "span",
                 "",
                 "درخواست پیوستن به سفر"
+            ),
+            createElement(
+                "span",
+                "lobby-queue-position",
+                `اولویت ${queuePosition.toLocaleString("fa-IR")} در صف`
             )
         );
 
@@ -572,21 +749,31 @@ window.lobbyView = (() => {
         reject.type = "button";
 
         accept.addEventListener("click", () => {
-            decideRequest(request, "accept", accept, state);
+            decideRequest(
+                request,
+                "accept",
+                accept,
+                state
+            );
         });
 
         reject.addEventListener("click", () => {
-            decideRequest(request, "reject", reject, state);
+            decideRequest(
+                request,
+                "reject",
+                reject,
+                state
+            );
         });
 
         if (remainingCapacity <= 0) {
-            const capacityWarning = createElement(
-                "p",
-                "lobby-request-warning",
-                "ظرفیت سفر تکمیل شده است."
+            card.append(
+                createElement(
+                    "p",
+                    "lobby-request-warning",
+                    "ظرفیت سفر تکمیل شده است."
+                )
             );
-
-            card.append(capacityWarning);
         }
 
         actions.append(accept, reject);
@@ -656,12 +843,13 @@ window.lobbyView = (() => {
             list.append(empty);
 
         } else {
-            pendingRequests.forEach((request) => {
+            pendingRequests.forEach((request, index) => {
                 list.append(
                     createRequestCard(
                         request,
                         state,
-                        remainingCapacity
+                        remainingCapacity,
+                        index + 1
                     )
                 );
             });
@@ -678,10 +866,7 @@ window.lobbyView = (() => {
         container.replaceChildren();
 
         const acceptedRequests = getSortedAccepted(requests);
-
-        const pendingRequests = requests.filter((request) => {
-            return getRequestStatus(request) === "pending";
-        });
+        const pendingRequests = getSortedPending(requests);
 
         const capacity = Math.max(
             0,
@@ -693,7 +878,10 @@ window.lobbyView = (() => {
             capacity - acceptedRequests.length
         );
 
-        const page = createElement("section", "trip-lobby-page");
+        const page = createElement(
+            "section",
+            "trip-lobby-page"
+        );
 
         const heading = createElement(
             "div",
@@ -727,6 +915,7 @@ window.lobbyView = (() => {
         );
 
         refreshButton.type = "button";
+
         refreshButton.addEventListener("click", () => {
             loadLobby(state);
         });
@@ -747,13 +936,19 @@ window.lobbyView = (() => {
             createElement(
                 "span",
                 "lobby-route-type",
-                trip.type === "inter_city" ? "بین‌شهری" : "درون‌شهری"
+                trip.type === "inter_city"
+                    ? "بین‌شهری"
+                    : "درون‌شهری"
             ),
-            createElement("h2", "", getDestination(trip)),
+            createElement(
+                "h2",
+                "",
+                getDestination(trip)
+            ),
             createElement(
                 "span",
                 "",
-                `مبدأ: دانشگاه`
+                "مبدأ: دانشگاه"
             )
         );
 
@@ -769,7 +964,11 @@ window.lobbyView = (() => {
 
         departure.append(
             createElement("span", "", "زمان حرکت"),
-            createElement("strong", "", formatDate(trip.departure_at))
+            createElement(
+                "strong",
+                "",
+                formatDate(trip.departure_at)
+            )
         );
 
         const role = createElement(
@@ -782,7 +981,9 @@ window.lobbyView = (() => {
             createElement(
                 "strong",
                 "",
-                trip.role === "driver" ? "راننده" : "مسافر"
+                trip.role === "driver"
+                    ? "راننده"
+                    : "مسافر"
             )
         );
 
@@ -795,6 +996,11 @@ window.lobbyView = (() => {
         const capacityIndicator = createCapacityIndicator(
             acceptedRequests.length,
             capacity
+        );
+
+        const queuePolicy = createQueuePolicy(
+            pendingRequests.length,
+            remainingCapacity
         );
 
         const seatsContainer = createElement(
@@ -825,15 +1031,14 @@ window.lobbyView = (() => {
             "lobby-page-footer"
         );
 
-        const back = createBackLink();
-
-        footer.append(back);
+        footer.append(createBackLink());
 
         page.append(
             heading,
             routeSummary,
             state.notice,
             capacityIndicator,
+            queuePolicy,
             seatsContainer,
             requestsContainer,
             footer
@@ -854,18 +1059,35 @@ window.lobbyView = (() => {
                 JSON.stringify(state.requests)
             );
         } catch {
-            // Current in-memory state remains available.
+            // Keep the current in-memory state.
         }
     }
 
 
-    // Load the trip and all incoming requests
+    function isAutomaticAcceptance(request) {
+        return (
+            request?.auto_accepted === true ||
+            request?.metadata?.auto_accepted === true ||
+            request?.decision_source === "auto" ||
+            request?.accepted_by === "system"
+        );
+    }
+
+
+    // Load the trip and incoming requests
     async function loadLobby(state) {
         if (state.disposed || state.loading) {
             return;
         }
 
         state.loading = true;
+
+        const previousStatuses = new Map(
+            state.requests.map((request) => [
+                String(getRequestId(request)),
+                getRequestStatus(request)
+            ])
+        );
 
         state.container.replaceChildren(
             createElement(
@@ -874,6 +1096,8 @@ window.lobbyView = (() => {
                 "در حال آماده‌سازی لابی سفر..."
             )
         );
+
+        let automaticReplacements = [];
 
         try {
             if (state.context.isLocalPreview) {
@@ -933,7 +1157,30 @@ window.lobbyView = (() => {
                 );
             }
 
+            automaticReplacements = state.requests.filter((request) => {
+                const requestId = String(getRequestId(request));
+                const previousStatus = previousStatuses.get(requestId);
+
+                return (
+                    previousStatus === "pending" &&
+                    getRequestStatus(request) === "accepted" &&
+                    isAutomaticAcceptance(request)
+                );
+            });
+
             renderLobby(state.container, state);
+
+            if (automaticReplacements.length) {
+                const names = automaticReplacements
+                    .map(getRequesterName)
+                    .join("، ");
+
+                showNotice(
+                    state,
+                    `با آزاد شدن جایگاه، درخواست ${names} به‌صورت خودکار پذیرفته شد و لابی به‌روزرسانی شد.`,
+                    "success"
+                );
+            }
 
         } catch (error) {
             if (!state.disposed) {
@@ -950,21 +1197,26 @@ window.lobbyView = (() => {
     }
 
 
-    // Accept or reject an incoming request
-    async function decideRequest(request, decision, button, state) {
+    // Accept or reject a pending request
+    async function decideRequest(
+        request,
+        decision,
+        button,
+        state
+    ) {
         const requestId = getRequestId(request);
 
         if (!requestId || state.disposed) {
             return;
         }
 
-        const status = getRequestStatus(request);
-
-        if (status !== "pending") {
+        if (getRequestStatus(request) !== "pending") {
             return;
         }
 
-        if (state.decidingRequestIds.has(String(requestId))) {
+        if (
+            state.decidingRequestIds.has(String(requestId))
+        ) {
             return;
         }
 
@@ -1009,6 +1261,7 @@ window.lobbyView = (() => {
                     ? "accepted"
                     : "rejected";
 
+                request.decision_source = "manual";
                 request.decided_at = new Date().toISOString();
 
                 savePreviewRequests(state);
@@ -1037,6 +1290,14 @@ window.lobbyView = (() => {
 
             await loadLobby(state);
 
+            if (decision === "accept") {
+                showNotice(
+                    state,
+                    "پذیرش ثبت شد. اعلان تأیید و مشخصات سفر برای متقاضی ارسال می‌شود.",
+                    "success"
+                );
+            }
+
         } catch (error) {
             if (state.disposed) {
                 return;
@@ -1058,7 +1319,10 @@ window.lobbyView = (() => {
 
 
     function startLobbyPolling(state) {
-        if (state.context.isLocalPreview || state.pollTimer) {
+        if (
+            state.context.isLocalPreview ||
+            state.pollTimer
+        ) {
             return;
         }
 
