@@ -320,86 +320,6 @@ window.discoverView = (() => {
 
 
     // Local data is used only for interface review
-    function getPreviewData(context) {
-        const now = Date.now();
-
-        const trips = [
-            {
-                id: "preview-trip-01",
-                owner_id: "other-user-01",
-                type: "inter_city",
-                role: "driver",
-                destination_city: "اصفهان",
-                departure_at: new Date(
-                    now + 4 * 60 * 60 * 1000
-                ).toISOString(),
-                max_companions: 3,
-                status: "active",
-                notes: "حرکت از دانشگاه، با توقف کوتاه در مسیر.",
-                owner: {
-                    id: "other-user-01",
-                    name: "دانشجوی میزبان"
-                }
-            },
-            {
-                id: "preview-trip-02",
-                owner_id: "other-user-02",
-                type: "intra_city",
-                role: "passenger",
-                destination_text: "ایستگاه راه‌آهن",
-                departure_at: new Date(
-                    now + 9 * 60 * 60 * 1000
-                ).toISOString(),
-                max_companions: 2,
-                status: "active",
-                notes: "در جست‌وجوی هم‌سفر برای تقسیم هزینه رفت‌وآمد.",
-                owner: {
-                    id: "other-user-02",
-                    name: "دانشجوی همراه"
-                }
-            },
-            {
-                id: "preview-trip-03",
-                owner_id: "other-user-03",
-                type: "inter_city",
-                role: "passenger",
-                destination_city: "شیراز",
-                departure_at: new Date(
-                    now + 4 * DAY_IN_MS
-                ).toISOString(),
-                max_companions: 2,
-                status: "active",
-                notes: "سفر زمان‌بندی‌شده برای پایان هفته.",
-                owner: {
-                    id: "other-user-03",
-                    name: "دانشجوی دیگر"
-                }
-            }
-        ];
-
-        const requests = [
-            {
-                id: "preview-request-01",
-                trip_id: "preview-trip-01",
-                requester_id: context.currentUser?.id,
-                status: "pending",
-                created_at: new Date(
-                    now - 3600000
-                ).toISOString()
-            },
-            {
-                id: "preview-request-03",
-                trip_id: "preview-trip-03",
-                requester_id: context.currentUser?.id,
-                status: "accepted",
-                created_at: new Date(
-                    now - 2 * DAY_IN_MS
-                ).toISOString()
-            }
-        ];
-
-        return { trips, requests };
-    }
 
 
     function buildFilterForm() {
@@ -549,11 +469,11 @@ window.discoverView = (() => {
         const destinationQuery = normalizeText(filters.destination);
 
         const fromDate = filters.from
-            ? new Date(`${filters.from}T00:00:00`).getTime()
+            ? new Date(`${filters.from}T00:00:00+03:30`).getTime()
             : -Infinity;
 
         const toDate = filters.to
-            ? new Date(`${filters.to}T23:59:59.999`).getTime()
+            ? new Date(`${filters.to}T23:59:59.999+03:30`).getTime()
             : Infinity;
 
         return state.trips
@@ -1007,6 +927,16 @@ window.discoverView = (() => {
     }
 
 
+    // The search includes notes and Persian spelling variants; filter the full upcoming list.
+    async function allUpcomingTrips(signal) {
+        const items = [];
+        for (let offset = 0; ; offset += 100) {
+            const page = await window.apiRequest(`/api/trips?limit=100&offset=${offset}`, { signal });
+            items.push(...page.items);
+            if (page.items.length < 100) return items;
+        }
+    }
+
     async function loadTrips(state) {
         if (state.disposed) {
             return;
@@ -1024,28 +954,9 @@ window.discoverView = (() => {
         renderLoading(state);
 
         try {
-            if (state.context.isLocalPreview) {
-                const preview = getPreviewData(state.context);
-
-                state.trips = preview.trips;
-
-                state.requestsMap = new Map(
-                    preview.requests.map((request) => [
-                        String(request.trip_id),
-                        request
-                    ])
-                );
-
-                state.requestsAvailable = true;
-
-                renderTripList(state);
-                syncRequestPolling(state);
-
-                return;
-            }
 
             const results = await Promise.allSettled([
-                window.apiRequest("/api/trips", { signal }),
+                allUpcomingTrips(signal),
                 window.apiRequest("/api/me/requests", { signal })
             ]);
 
@@ -1511,25 +1422,9 @@ window.discoverView = (() => {
         try {
             let result;
 
-            if (state.context.isLocalPreview) {
-                result = {
-                    trip,
-                    compatibility: {
-                        score: 85,
-                        reasons: [
-                            "هر دو موسیقی را ترجیح می‌دهید.",
-                            "میزان تمایل به گفت‌وگو در هر دو نفر مشابه است.",
-                            "سبک سفر شما هماهنگی بالایی دارد."
-                        ],
-                        warnings: []
-                    }
-                };
-
-            } else {
-                result = await window.apiRequest(
-                    `/api/trips/${encodeURIComponent(getTripId(trip))}`
-                );
-            }
+            result = await window.apiRequest(
+                `/api/trips/${encodeURIComponent(getTripId(trip))}`
+            );
 
             if (
                 state.disposed ||
@@ -1584,8 +1479,7 @@ window.discoverView = (() => {
         }
 
         if (
-            !state.requestsAvailable &&
-            !state.context.isLocalPreview
+            !state.requestsAvailable
         ) {
             showNotice(
                 state,
@@ -1632,40 +1526,20 @@ window.discoverView = (() => {
         try {
             let result;
 
-            if (state.context.isLocalPreview) {
-                result = {
-                    request: {
-                        id: `preview-request-${Date.now()}`,
-                        trip_id: tripId,
-                        status: "pending",
-                        created_at: new Date().toISOString()
-                    }
-                };
-
-            } else {
-                result = await window.apiRequest(
-                    `/api/trips/${encodeURIComponent(tripId)}/requests`,
-                    {
-                        method: "POST",
-                        body: {}
-                    }
-                );
-            }
+            result = await window.apiRequest(
+                `/api/trips/${encodeURIComponent(tripId)}/requests`,
+                {
+                    method: "POST",
+                    body: {}
+                }
+            );
 
             if (state.disposed) {
                 return;
             }
 
-            const returnedRequest =
-                result?.request ||
-                result ||
-                {};
-
-            const request = {
-                ...returnedRequest,
-                trip_id: returnedRequest.trip_id || tripId,
-                status: returnedRequest.status || "pending"
-            };
+            const request = result;
+            if (!request?.id || !request.status) throw new Error("پاسخ درخواست معتبر نیست.");
 
             state.requestsMap.set(tripId, request);
 
@@ -1748,14 +1622,12 @@ window.discoverView = (() => {
         button.textContent = "در حال لغو...";
 
         try {
-            if (!state.context.isLocalPreview) {
-                await window.apiRequest(
-                    `/api/requests/${encodeURIComponent(requestId)}`,
-                    {
-                        method: "DELETE"
-                    }
-                );
-            }
+            await window.apiRequest(
+                `/api/requests/${encodeURIComponent(requestId)}`,
+                {
+                    method: "DELETE"
+                }
+            );
 
             if (state.disposed) {
                 return;
@@ -1808,7 +1680,6 @@ window.discoverView = (() => {
     async function refreshRequestStatuses(state) {
         if (
             state.disposed ||
-            state.context.isLocalPreview ||
             document.visibilityState !== "visible" ||
             !state.requestsAvailable ||
             state.pollInFlight
@@ -1928,7 +1799,6 @@ window.discoverView = (() => {
 
     function startRequestPolling(state) {
         if (
-            state.context.isLocalPreview ||
             state.disposed ||
             state.pollTimer
         ) {
@@ -1953,7 +1823,7 @@ window.discoverView = (() => {
 
 
     function syncRequestPolling(state) {
-        if (state.context.isLocalPreview || state.disposed) {
+        if (state.disposed) {
             stopRequestPolling(state);
             return;
         }

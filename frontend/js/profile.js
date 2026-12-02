@@ -253,38 +253,6 @@ window.profileView = (() => {
     }
 
 
-    function getPreviewProfile(context) {
-        const currentUser = context.currentUser || {};
-
-        let savedPreferences = null;
-
-        try {
-            const saved = sessionStorage.getItem(
-                "payesafar-preview-preferences"
-            );
-
-            savedPreferences = saved ? JSON.parse(saved) : null;
-
-        } catch {
-            savedPreferences = null;
-        }
-
-        return {
-            id: currentUser.id || "local-preview-user",
-            name: currentUser.name || "دانشجو",
-            email: currentUser.email || "student@example.edu",
-            phone: currentUser.phone || "09120000000",
-            created_at: currentUser.created_at || new Date().toISOString(),
-            preferences: savedPreferences || {
-                audio: "music",
-                talk_level: 2,
-                smokes: false,
-                accepts_smoking: false,
-                punctuality: 3,
-                travel_style: "flexible"
-            }
-        };
-    }
 
 
     function buildAccountCard(profile) {
@@ -338,6 +306,10 @@ window.profileView = (() => {
             createAccountInfo(
                 "ایمیل",
                 profile.email
+            ),
+            createAccountInfo(
+                "شماره دانشجویی",
+                profile.student_number
             ),
             createAccountInfo(
                 "شماره تلفن همراه",
@@ -715,23 +687,15 @@ window.profileView = (() => {
         state.saveButton.textContent = "در حال ذخیره...";
 
         try {
-            if (state.context.isLocalPreview) {
-                sessionStorage.setItem(
-                    "payesafar-preview-preferences",
-                    JSON.stringify(payload)
-                );
+            const saved = await window.apiRequest(
+                "/api/me/preferences",
+                {
+                    method: "PUT",
+                    body: payload
+                }
+            );
 
-            } else {
-                await window.apiRequest(
-                    "/api/me/preferences",
-                    {
-                        method: "PUT",
-                        body: payload
-                    }
-                );
-            }
-
-            state.profile.preferences = payload;
+            state.profile.preferences = saved;
 
             const page = state.container.querySelector(
                 ".profile-preferences-heading"
@@ -795,17 +759,12 @@ window.profileView = (() => {
         try {
             let profile;
 
-            if (state.context.isLocalPreview) {
-                profile = getPreviewProfile(state.context);
+            const result = await window.apiRequest(
+                "/api/me",
+                { signal: state.controller.signal }
+            );
 
-            } else {
-                const result = await window.apiRequest(
-                    "/api/me",
-                    { signal: state.controller.signal }
-                );
-
-                profile = getProfile(result);
-            }
+            profile = getProfile(result);
 
             if (state.disposed || state.controller.signal.aborted) {
                 return;

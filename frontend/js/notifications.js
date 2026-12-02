@@ -9,7 +9,6 @@ window.notificationCenter = (() => {
         notifications: [],
         loading: false,
         loaded: false,
-        preview: false,
         pollTimer: null
     };
 
@@ -145,6 +144,7 @@ window.notificationCenter = (() => {
             "متقاضی بعدی";
 
         switch (type) {
+            case "request.rejected": return "درخواست هم‌سفری رد شد";
             case "request.accepted":
                 return `تأیید شما توسط ${actorName}`;
 
@@ -225,6 +225,7 @@ window.notificationCenter = (() => {
             return `#/lobby/${encodeURIComponent(tripId)}`;
         }
 
+        if (type === "request.rejected") return "#/requests";
         if (tripId) {
             return "#/discover";
         }
@@ -452,15 +453,13 @@ window.notificationCenter = (() => {
             return;
         }
 
-        if (!state.preview) {
-            await window.apiRequest(
-                `/api/notifications/${encodeURIComponent(notificationId)}/read`,
-                {
-                    method: "PATCH",
-                    body: {}
-                }
-            );
-        }
+        await window.apiRequest(
+            `/api/notifications/${encodeURIComponent(notificationId)}/read`,
+            {
+                method: "PATCH",
+                body: {}
+            }
+        );
 
         notification.is_read = true;
         notification.read_at = new Date().toISOString();
@@ -493,83 +492,6 @@ window.notificationCenter = (() => {
     }
 
 
-    function getPreviewNotifications() {
-        const now = Date.now();
-
-        return [
-            {
-                id: "preview-notification-01",
-                type: "request.accepted",
-                title: "تأیید شما توسط محمود رضایی",
-                message: "درخواست هم‌سفری تو برای این مسیر توسط محمود رضایی پذیرفته شد. برای هماهنگی، جزئیات سفر را بررسی کن.",
-                is_read: false,
-                created_at: new Date(now - 5 * 60000).toISOString(),
-                actor: {
-                    id: "preview-owner-01",
-                    name: "محمود رضایی"
-                },
-                request_id: "preview-request-accepted",
-                trip: {
-                    id: "preview-trip-accepted",
-                    type: "inter_city",
-                    role: "driver",
-                    destination_city: "اصفهان",
-                    departure_at: new Date(
-                        now + 2 * 24 * 60 * 60 * 1000
-                    ).toISOString()
-                }
-            },
-            {
-                id: "preview-notification-02",
-                type: "request.auto_accepted",
-                title: "درخواست شما به‌صورت خودکار پذیرفته شد",
-                message: "با آزاد شدن یک جایگاه، درخواست تو از صف انتظار به‌صورت خودکار پذیرفته شد.",
-                is_read: false,
-                created_at: new Date(now - 25 * 60000).toISOString(),
-                actor: {
-                    id: "system",
-                    name: "سامانه"
-                },
-                request_id: "preview-request-auto",
-                trip: {
-                    id: "preview-trip-auto",
-                    type: "inter_city",
-                    role: "driver",
-                    destination_city: "شیراز",
-                    departure_at: new Date(
-                        now + 3 * 24 * 60 * 60 * 1000
-                    ).toISOString()
-                }
-            },
-            {
-                id: "preview-notification-03",
-                type: "lobby.queue_advanced",
-                title: "جایگاه آزادشده جایگزین شد",
-                message: "علی رضایی از سفر انصراف داد و درخواست سارا احمدی به‌صورت خودکار پذیرفته شد.",
-                is_read: true,
-                created_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
-                actor: {
-                    id: "preview-student-01",
-                    name: "علی رضایی"
-                },
-                trip: {
-                    id: "preview-trip-owner",
-                    type: "inter_city",
-                    role: "driver",
-                    destination_city: "تبریز",
-                    departure_at: new Date(
-                        now + 5 * 24 * 60 * 60 * 1000
-                    ).toISOString()
-                },
-                metadata: {
-                    replacement_requester: {
-                        id: "preview-student-02",
-                        name: "سارا احمدی"
-                    }
-                }
-            }
-        ];
-    }
 
 
     async function loadNotifications(options = {}) {
@@ -599,19 +521,14 @@ window.notificationCenter = (() => {
         try {
             let notifications;
 
-            if (state.preview) {
-                notifications = getPreviewNotifications();
+            const result = await window.apiRequest(
+                `/api/me/notifications?limit=${MAX_NOTIFICATIONS}`
+            );
 
-            } else {
-                const result = await window.apiRequest(
-                    `/api/me/notifications?limit=${MAX_NOTIFICATIONS}`
-                );
-
-                notifications = extractCollection(
-                    result,
-                    "notifications"
-                );
-            }
+            notifications = extractCollection(
+                result,
+                "notifications"
+            );
 
             state.notifications = notifications
                 .sort((first, second) => {
@@ -670,7 +587,7 @@ window.notificationCenter = (() => {
 
 
     function startPolling() {
-        if (state.preview || state.pollTimer) {
+        if (state.pollTimer) {
             return;
         }
 
@@ -755,9 +672,6 @@ window.notificationCenter = (() => {
             state.started = true;
             menu.hidden = false;
 
-            state.preview =
-                ["localhost", "127.0.0.1"].includes(location.hostname) &&
-                new URLSearchParams(location.search).get("preview") === "1";
 
             loadNotifications();
             startPolling();

@@ -176,115 +176,6 @@ window.lobbyView = (() => {
     }
 
 
-    function getPreviewData(tripId, context) {
-        let trip = null;
-
-        try {
-            const saved = sessionStorage.getItem(
-                `payesafar-preview-trip-${tripId}`
-            );
-
-            trip = saved ? JSON.parse(saved) : null;
-
-        } catch {
-            trip = null;
-        }
-
-        if (!trip) {
-            const now = Date.now();
-
-            trip = {
-                id: tripId,
-                owner_id: context.currentUser?.id,
-                owner: {
-                    id: context.currentUser?.id,
-                    name: context.currentUser?.name || "دانشجو"
-                },
-                type: "inter_city",
-                role: "driver",
-                destination_city: "اصفهان",
-                departure_at: new Date(
-                    now + 2 * 24 * 60 * 60 * 1000
-                ).toISOString(),
-                max_companions: 4,
-                status: "active",
-                notes: "سفر نمونه برای بررسی فضای مدیریت لابی."
-            };
-        }
-
-        const storedRequestsKey =
-            `payesafar-preview-requests-${tripId}`;
-
-        let requests = [];
-
-        try {
-            const savedRequests = sessionStorage.getItem(
-                storedRequestsKey
-            );
-
-            requests = savedRequests
-                ? JSON.parse(savedRequests)
-                : [];
-
-        } catch {
-            requests = [];
-        }
-
-        if (!requests.length) {
-            const now = Date.now();
-
-            requests = [
-                {
-                    id: `${tripId}-request-1`,
-                    trip_id: tripId,
-                    status: "pending",
-                    created_at: new Date(
-                        now - 30 * 60 * 1000
-                    ).toISOString(),
-                    requester: {
-                        id: "preview-student-01",
-                        name: "دانشجوی متقاضی اول"
-                    },
-                    compatibility: {
-                        score: 85,
-                        reasons: [
-                            "ترجیحات موسیقی مشابه",
-                            "تمایل مشابه به گفت‌وگو"
-                        ]
-                    }
-                },
-                {
-                    id: `${tripId}-request-2`,
-                    trip_id: tripId,
-                    status: "pending",
-                    created_at: new Date(
-                        now - 15 * 60 * 1000
-                    ).toISOString(),
-                    requester: {
-                        id: "preview-student-02",
-                        name: "دانشجوی متقاضی دوم"
-                    },
-                    compatibility: {
-                        score: 72,
-                        reasons: [
-                            "سبک سفر نزدیک به ترجیحات شما"
-                        ]
-                    }
-                }
-            ];
-
-            try {
-                sessionStorage.setItem(
-                    storedRequestsKey,
-                    JSON.stringify(requests)
-                );
-            } catch {
-                // Keep local state available for the current view.
-            }
-        }
-
-        return { trip, requests };
-    }
 
 
     function showNotice(state, message, type = "success") {
@@ -544,6 +435,22 @@ window.lobbyView = (() => {
         );
 
         slot.append(icon, slotNumber, name, status);
+
+        if (request) {
+            const contact = createElement("button", "lobby-refresh-button", "اطلاعات تماس");
+            contact.type = "button";
+            contact.onclick = async () => {
+                contact.disabled = true;
+                try {
+                    const party = await window.apiRequest(`/api/requests/${getRequestId(request)}/contact`);
+                    status.textContent = `${party.name} · ${party.phone}`;
+                } catch (error) {
+                    status.textContent = error.message;
+                    contact.disabled = false;
+                }
+            };
+            slot.append(contact);
+        }
 
         return slot;
     }
@@ -1048,20 +955,6 @@ window.lobbyView = (() => {
     }
 
 
-    function savePreviewRequests(state) {
-        if (!state.context.isLocalPreview) {
-            return;
-        }
-
-        try {
-            sessionStorage.setItem(
-                `payesafar-preview-requests-${state.tripId}`,
-                JSON.stringify(state.requests)
-            );
-        } catch {
-            // Keep the current in-memory state.
-        }
-    }
 
 
     function isAutomaticAcceptance(request) {
@@ -1100,41 +993,26 @@ window.lobbyView = (() => {
         let automaticReplacements = [];
 
         try {
-            if (state.context.isLocalPreview) {
-                const preview = getPreviewData(
-                    state.tripId,
-                    state.context
-                );
+            const results = await Promise.all([
+                window.apiRequest(
+                    `/api/trips/${encodeURIComponent(state.tripId)}`
+                ),
 
-                state.trip = preview.trip;
-                state.requests = preview.requests;
+                window.apiRequest(
+                    `/api/trips/${encodeURIComponent(state.tripId)}/requests`
+                )
+            ]);
 
-                if (state.createdPreviewTrip) {
-                    state.trip = state.createdPreviewTrip;
-                }
-
-            } else {
-                const results = await Promise.all([
-                    window.apiRequest(
-                        `/api/trips/${encodeURIComponent(state.tripId)}`
-                    ),
-
-                    window.apiRequest(
-                        `/api/trips/${encodeURIComponent(state.tripId)}/requests`
-                    )
-                ]);
-
-                if (state.disposed) {
-                    return;
-                }
-
-                state.trip = results[0]?.trip || results[0];
-
-                state.requests = extractCollection(
-                    results[1],
-                    "requests"
-                );
+            if (state.disposed) {
+                return;
             }
+
+            state.trip = results[0]?.trip || results[0];
+
+            state.requests = extractCollection(
+                results[1],
+                "requests"
+            );
 
             const ownerId = String(
                 state.trip?.owner_id ??
@@ -1256,25 +1134,13 @@ window.lobbyView = (() => {
         button.textContent = "در حال ثبت...";
 
         try {
-            if (state.context.isLocalPreview) {
-                request.status = decision === "accept"
-                    ? "accepted"
-                    : "rejected";
-
-                request.decision_source = "manual";
-                request.decided_at = new Date().toISOString();
-
-                savePreviewRequests(state);
-
-            } else {
-                await window.apiRequest(
-                    `/api/requests/${encodeURIComponent(requestId)}/${decision}`,
-                    {
-                        method: "POST",
-                        body: {}
-                    }
-                );
-            }
+            await window.apiRequest(
+                `/api/requests/${encodeURIComponent(requestId)}/${decision}`,
+                {
+                    method: "POST",
+                    body: {}
+                }
+            );
 
             if (state.disposed) {
                 return;
@@ -1320,7 +1186,6 @@ window.lobbyView = (() => {
 
     function startLobbyPolling(state) {
         if (
-            state.context.isLocalPreview ||
             state.pollTimer
         ) {
             return;
@@ -1384,24 +1249,9 @@ window.lobbyView = (() => {
 
             decidingRequestIds: new Set(),
 
-            createdPreviewTrip: null,
             notice: null
         };
 
-        if (context.isLocalPreview) {
-            try {
-                const saved = sessionStorage.getItem(
-                    `payesafar-preview-trip-${state.tripId}`
-                );
-
-                state.createdPreviewTrip = saved
-                    ? JSON.parse(saved)
-                    : null;
-
-            } catch {
-                state.createdPreviewTrip = null;
-            }
-        }
 
         loadLobby(state);
         startLobbyPolling(state);

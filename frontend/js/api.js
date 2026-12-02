@@ -14,6 +14,7 @@ window.apiRequest = async function (path, options = {}) {
     try {
         response = await fetch(path, {
             method,
+            cache: "no-store",
             credentials: "same-origin",
             headers: {
                 Accept: "application/json",
@@ -68,6 +69,7 @@ window.apiRequest = async function (path, options = {}) {
         error.status = response.status;
         error.code = result?.error?.code || "REQUEST_FAILED";
 
+        if (response.status === 401 && location.pathname.endsWith("dashboard.html")) location.replace("login.html");
         throw error;
     }
 

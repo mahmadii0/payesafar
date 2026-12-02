@@ -52,10 +52,21 @@ window.tripCreateView = (() => {
 
 
     function getLocalDateTimeValue(date = new Date()) {
-        const offset = date.getTimezoneOffset();
+        const offset = -210;
         const localDate = new Date(date.getTime() - offset * 60000);
 
         return localDate.toISOString().slice(0, 16);
+    }
+
+
+    function toTehranRFC3339(localValue) {
+        if (!localValue) {
+            return "";
+        }
+
+        return localValue.length === 16
+            ? `${localValue}:00+03:30`
+            : `${localValue}+03:30`;
     }
 
 
@@ -72,18 +83,6 @@ window.tripCreateView = (() => {
     }
 
 
-    function storePreviewTrip(trip) {
-        try {
-            sessionStorage.setItem(
-                `payesafar-preview-trip-${trip.id}`,
-                JSON.stringify(trip)
-            );
-        } catch {
-            throw new Error(
-                "ذخیره اطلاعات سفر در مرورگر امکان‌پذیر نیست."
-            );
-        }
-    }
 
 
     function getTripPayload(state) {
@@ -128,7 +127,7 @@ window.tripCreateView = (() => {
                 );
             }
 
-            const departureDate = new Date(departureValue);
+            const departureDate = new Date(toTehranRFC3339(departureValue));
 
             if (
                 Number.isNaN(departureDate.getTime()) ||
@@ -139,10 +138,10 @@ window.tripCreateView = (() => {
                 );
             }
 
-            departureAt = departureDate.toISOString();
+            departureAt = toTehranRFC3339(departureValue);
 
         } else {
-            departureAt = new Date().toISOString();
+            departureAt = undefined;
         }
 
         return {
@@ -153,6 +152,7 @@ window.tripCreateView = (() => {
                 ? { destination_city: destination }
                 : { destination_text: destination }),
 
+            departure_mode: departureMode,
             departure_at: departureAt,
             max_companions: maxCompanions,
             notes
@@ -164,6 +164,7 @@ window.tripCreateView = (() => {
         const type = state.typeSelect.value;
         const isInterCity = type === "inter_city";
 
+        state.destinationInput.maxLength = isInterCity ? 100 : 120;
         state.cityLabel.textContent = isInterCity
             ? "شهر مقصد"
             : "مقصد درون‌شهری";
@@ -268,7 +269,7 @@ window.tripCreateView = (() => {
             createElement(
                 "p",
                 "",
-                "می‌توانی سفر درون‌شهری را برای همین لحظه یا زمان دیگری ثبت کنی."
+                "می‌توانی سفر درون‌شهری را برای حرکت نزدیک (۱۵ دقیقه دیگر) یا زمان دیگری ثبت کنی."
             )
         );
 
@@ -293,7 +294,7 @@ window.tripCreateView = (() => {
         state.departureField = createField(
             "تاریخ و ساعت حرکت",
             state.departureInput,
-            "زمان حرکت بر اساس ساعت محلی ثبت می‌شود."
+            "زمان حرکت بر اساس ساعت تهران ثبت می‌شود."
         );
 
         scheduleSection.append(
@@ -326,6 +327,7 @@ window.tripCreateView = (() => {
         capacityInput.name = "maxCompanions";
         capacityInput.id = "maxCompanions";
         capacityInput.min = "1";
+        capacityInput.max = "20";
         capacityInput.step = "1";
         capacityInput.value = "2";
         capacityInput.required = true;
@@ -412,39 +414,21 @@ window.tripCreateView = (() => {
         try {
             let tripId;
 
-            if (state.context.isLocalPreview) {
-                tripId = `preview-trip-${Date.now()}`;
-
-                const previewTrip = {
-                    id: tripId,
-                    owner_id: state.context.currentUser?.id,
-                    owner: {
-                        id: state.context.currentUser?.id,
-                        name: state.context.currentUser?.name || "دانشجو"
-                    },
-                    status: "active",
-                    ...payload
-                };
-
-                storePreviewTrip(previewTrip);
-
-            } else {
-                const result = await window.apiRequest(
-                    "/api/trips",
-                    {
-                        method: "POST",
-                        body: payload
-                    }
-                );
-
-                const trip = result?.trip || result;
-                tripId = trip?.id ?? trip?.ID;
-
-                if (!tripId) {
-                    throw new Error(
-                        "سفر ثبت شد، اما شناسه سفر در پاسخ سرور موجود نیست."
-                    );
+            const result = await window.apiRequest(
+                "/api/trips",
+                {
+                    method: "POST",
+                    body: payload
                 }
+            );
+
+            const trip = result?.trip || result;
+            tripId = trip?.id ?? trip?.ID;
+
+            if (!tripId) {
+                throw new Error(
+                    "سفر ثبت شد، اما شناسه سفر در پاسخ سرور موجود نیست."
+                );
             }
 
             window.location.hash =

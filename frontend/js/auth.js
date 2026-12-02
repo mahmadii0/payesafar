@@ -165,6 +165,7 @@ registerForm.addEventListener("submit", async (event) => {
     const account = {
         name: formData.get("name").trim(),
         email: formData.get("email").trim(),
+        student_number: formData.get("student_number").trim(),
         password: formData.get("password"),
         phone: formData.get("phone").trim()
     };

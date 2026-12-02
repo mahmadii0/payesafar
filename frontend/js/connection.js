@@ -257,9 +257,7 @@ window.connectionView = (() => {
             )
         );
 
-        const contactDescription = state.context.isLocalPreview
-            ? "شماره تماس در این محیط محلی نمایش داده نمی‌شود."
-            : "اطلاعات زیر فقط برای هماهنگی همین سفر نمایش داده می‌شود.";
+        const contactDescription = "اطلاعات زیر فقط برای هماهنگی همین سفر نمایش داده می‌شود.";
 
         contactPanel.append(
             createElement("p", "", contactDescription)
@@ -295,25 +293,14 @@ window.connectionView = (() => {
             )
         );
 
-        if (state.context.isLocalPreview) {
-            phoneRow.append(
-                createElement(
-                    "strong",
-                    "contact-value",
-                    "در محیط محلی قابل نمایش نیست"
-                )
-            );
+        const phoneLink = createElement(
+            "a",
+            "contact-phone",
+            contact.phone
+        );
 
-        } else {
-            const phoneLink = createElement(
-                "a",
-                "contact-phone",
-                contact.phone
-            );
-
-            phoneLink.href = `tel:${contact.phone}`;
-            phoneRow.append(phoneLink);
-        }
+        phoneLink.href = `tel:${contact.phone}`;
+        phoneRow.append(phoneLink);
 
         contactInformation.append(nameRow, phoneRow);
         contactPanel.append(contactInformation);
@@ -404,14 +391,12 @@ window.connectionView = (() => {
         button.textContent = "در حال ثبت انصراف...";
 
         try {
-            if (!state.context.isLocalPreview) {
-                await window.apiRequest(
-                    `/api/requests/${encodeURIComponent(requestId)}`,
-                    {
-                        method: "DELETE"
-                    }
-                );
-            }
+            await window.apiRequest(
+                `/api/requests/${encodeURIComponent(requestId)}`,
+                {
+                    method: "DELETE"
+                }
+            );
 
             if (state.disposed) {
                 return;
@@ -484,40 +469,6 @@ window.connectionView = (() => {
         }
 
         // Use local sample information without exposing real contact details
-        if (context.isLocalPreview) {
-            const now = Date.now();
-
-            const request = {
-                id: requestId,
-                trip_id: "preview-trip-03",
-                status: "accepted"
-            };
-
-            const trip = {
-                id: "preview-trip-03",
-                type: "inter_city",
-                role: "passenger",
-                destination_city: "شیراز",
-                departure_at: new Date(
-                    now + 4 * 24 * 60 * 60 * 1000
-                ).toISOString()
-            };
-
-            const contact = {
-                name: "دانشجوی همراه",
-                phone: ""
-            };
-
-            renderConnection(
-                container,
-                request,
-                trip,
-                contact,
-                state
-            );
-
-            return;
-        }
 
         container.append(
             createElement(

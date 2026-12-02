@@ -19,9 +19,6 @@ const currentYear = document.getElementById("currentYear");
 let currentUser = null;
 let activeViewCleanup = null;
 
-const isLocalPreview =
-    ["localhost", "127.0.0.1"].includes(location.hostname) &&
-    new URLSearchParams(location.search).get("preview") === "1";
 
 const routeConfig = {
     overview: {
@@ -59,15 +56,12 @@ const routeConfig = {
 };
 
 
-// Share authenticated user and local preview context with page modules
+// Share authenticated user context with page modules
 window.appContext = {
     get currentUser() {
         return currentUser;
     },
 
-    get isLocalPreview() {
-        return isLocalPreview;
-    }
 };
 
 
@@ -239,26 +233,6 @@ function createActivityItem(activity) {
 
 
 // Local activity records are used only to review the interface
-function getPreviewActivities() {
-    const now = Date.now();
-
-    return [
-        {
-            type: "trip",
-            title: "سفر به اصفهان",
-            description: "سفر بین‌شهری · راننده",
-            date: new Date(now - 86400000).toISOString(),
-            status: "active"
-        },
-        {
-            type: "request",
-            title: "درخواست هم‌سفری",
-            description: "برای سفر به شیراز",
-            date: new Date(now - 3600000).toISOString(),
-            status: "pending"
-        }
-    ];
-}
 
 
 // Render the dashboard overview
@@ -406,56 +380,51 @@ async function renderOverview() {
     try {
         let activities;
 
-        if (isLocalPreview) {
-            activities = getPreviewActivities();
+        const results = await Promise.allSettled([
+            window.apiRequest("/api/me/trips"),
+            window.apiRequest("/api/me/requests")
+        ]);
 
-        } else {
-            const results = await Promise.allSettled([
-                window.apiRequest("/api/me/trips"),
-                window.apiRequest("/api/me/requests")
-            ]);
-
-            if (
-                results[0].status === "rejected" &&
-                results[1].status === "rejected"
-            ) {
-                throw new Error("دریافت فعالیت‌ها امکان‌پذیر نیست.");
-            }
-
-            const trips = results[0].status === "fulfilled"
-                ? extractCollection(results[0].value, "trips")
-                : [];
-
-            const requests = results[1].status === "fulfilled"
-                ? extractCollection(results[1].value, "requests")
-                : [];
-
-            activities = [
-                ...trips.map((trip) => ({
-                    type: "trip",
-                    title: `سفر به ${getDestination(trip)}`,
-                    description: `${
-                        trip.type === "inter_city"
-                            ? "سفر بین‌شهری"
-                            : "سفر درون‌شهری"
-                    } · ${
-                        trip.role === "driver"
-                            ? "راننده"
-                            : "مسافر"
-                    }`,
-                    date: trip.created_at || trip.departure_at,
-                    status: trip.status
-                })),
-
-                ...requests.map((request) => ({
-                    type: "request",
-                    title: "درخواست هم‌سفری",
-                    description: "درخواست ارسال‌شده برای هم‌سفری",
-                    date: request.created_at,
-                    status: request.status
-                }))
-            ];
+        if (
+            results[0].status === "rejected" &&
+            results[1].status === "rejected"
+        ) {
+            throw new Error("دریافت فعالیت‌ها امکان‌پذیر نیست.");
         }
+
+        const trips = results[0].status === "fulfilled"
+            ? extractCollection(results[0].value, "trips")
+            : [];
+
+        const requests = results[1].status === "fulfilled"
+            ? extractCollection(results[1].value, "requests")
+            : [];
+
+        activities = [
+            ...trips.map((trip) => ({
+                type: "trip",
+                title: `سفر به ${getDestination(trip)}`,
+                description: `${
+                    trip.type === "inter_city"
+                        ? "سفر بین‌شهری"
+                        : "سفر درون‌شهری"
+                } · ${
+                    trip.role === "driver"
+                        ? "راننده"
+                        : "مسافر"
+                }`,
+                date: trip.created_at || trip.departure_at,
+                status: trip.status
+            })),
+
+            ...requests.map((request) => ({
+                type: "request",
+                title: "درخواست هم‌سفری",
+                description: "درخواست ارسال‌شده برای هم‌سفری",
+                date: request.created_at,
+                status: request.status
+            }))
+        ];
 
         activities.sort((first, second) => {
             return new Date(second.date || 0) -
@@ -612,29 +581,6 @@ function showAccessState(title, message) {
 
 
 // Initialize local interface review
-function initializeLocalPreview() {
-    currentUser = {
-        id: "local-preview-user",
-        name: "دانشجو"
-    };
-
-    updateHeader(currentUser);
-
-    appLayout.hidden = false;
-    mobileNavigation.hidden = false;
-    accessState.hidden = true;
-    logoutButton.hidden = true;
-
-    if (!location.hash) {
-        history.replaceState(
-            null,
-            "",
-            `${location.pathname}${location.search}#/overview`
-        );
-    }
-
-    renderRoute();
-}
 
 
 // Verify the real user session
@@ -644,10 +590,6 @@ async function initializeDashboard() {
     accessState.hidden = true;
     logoutButton.hidden = true;
 
-    if (isLocalPreview) {
-        initializeLocalPreview();
-        return;
-    }
 
     try {
         const profile = await window.apiRequest("/api/me");
@@ -709,7 +651,7 @@ logoutButton.addEventListener("click", async () => {
 });
 
 
-window.addEventListener("hashchange", renderRoute);
+window.addEventListener("hashchange", () => { if (currentUser) renderRoute(); });
 
 currentYear.textContent = new Date().getFullYear();
 

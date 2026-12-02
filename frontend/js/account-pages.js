@@ -494,69 +494,12 @@ window.accountPagesView = (() => {
         try {
             let trips;
 
-            if (state.context.isLocalPreview) {
-                const now = Date.now();
+            const result = await window.apiRequest(
+                "/api/me/trips",
+                { signal }
+            );
 
-                const savedTrips = [];
-                const storagePrefix = "payesafar-preview-trip-";
-
-                try {
-                    for (
-                        let index = 0;
-                        index < sessionStorage.length;
-                        index += 1
-                    ) {
-                        const key = sessionStorage.key(index);
-
-                        if (!key?.startsWith(storagePrefix)) {
-                            continue;
-                        }
-
-                        const savedTrip = JSON.parse(
-                            sessionStorage.getItem(key)
-                        );
-
-                        if (savedTrip?.id) {
-                            savedTrips.push(savedTrip);
-                        }
-                    }
-                } catch {
-                    // Preview remains available when browser storage is restricted.
-                }
-
-                trips = [
-                    {
-                        id: "preview-owned-trip-01",
-                        type: "inter_city",
-                        role: "driver",
-                        destination_city: "اصفهان",
-                        departure_at: new Date(
-                            now + 2 * 86400000
-                        ).toISOString(),
-                        max_companions: 3,
-                        status: "active"
-                    },
-                    {
-                        id: "preview-owned-trip-02",
-                        type: "intra_city",
-                        role: "passenger",
-                        destination_text: "ایستگاه راه‌آهن",
-                        departure_at: new Date(
-                            now - 3 * 86400000
-                        ).toISOString(),
-                        max_companions: 2,
-                        status: "closed"
-                    },
-                    ...savedTrips
-                ];
-            } else {
-                const result = await window.apiRequest(
-                    "/api/me/trips",
-                    { signal }
-                );
-
-                trips = extractCollection(result, "trips");
-            }
+            trips = extractCollection(result, "trips");
 
             if (state.disposed || signal.aborted) {
                 return;
@@ -937,15 +880,12 @@ window.accountPagesView = (() => {
         button.textContent = "در حال ثبت انصراف...";
 
         try {
-            if (!state.context.isLocalPreview) {
-                await window.apiRequest(
-                    `/api/requests/${encodeURIComponent(requestId)}`,
-                    { method: "DELETE" }
-                );
-            }
+            const result = await window.apiRequest(
+                `/api/requests/${encodeURIComponent(requestId)}`,
+                { method: "DELETE" }
+            );
 
-            request.status = "cancelled";
-            request.cancelled_at = new Date().toISOString();
+            request.status = result.status;
 
             state.cancelingIds.delete(String(requestId));
 
@@ -995,68 +935,13 @@ window.accountPagesView = (() => {
         try {
             let requests;
 
-            if (state.context.isLocalPreview) {
-                const now = Date.now();
+            const result = await window.apiRequest(
+                "/api/me/requests",
+                { signal }
+            );
 
-                requests = [
-                    {
-                        id: "preview-request-pending",
-                        status: "pending",
-                        created_at: new Date(
-                            now - 60 * 60 * 1000
-                        ).toISOString(),
-                        trip_id: "preview-request-trip-01",
-                        trip: {
-                            id: "preview-request-trip-01",
-                            type: "inter_city",
-                            destination_city: "شیراز",
-                            departure_at: new Date(
-                                now + 3 * 86400000
-                            ).toISOString()
-                        }
-                    },
-                    {
-                        id: "preview-request-accepted",
-                        status: "accepted",
-                        created_at: new Date(
-                            now - 2 * 86400000
-                        ).toISOString(),
-                        trip_id: "preview-request-trip-02",
-                        trip: {
-                            id: "preview-request-trip-02",
-                            type: "intra_city",
-                            destination_text: "پایانه مسافربری",
-                            departure_at: new Date(
-                                now + 5 * 60 * 60 * 1000
-                            ).toISOString()
-                        }
-                    },
-                    {
-                        id: "preview-request-rejected",
-                        status: "rejected",
-                        created_at: new Date(
-                            now - 5 * 86400000
-                        ).toISOString(),
-                        trip_id: "preview-request-trip-03",
-                        trip: {
-                            id: "preview-request-trip-03",
-                            type: "inter_city",
-                            destination_city: "تبریز",
-                            departure_at: new Date(
-                                now + 7 * 86400000
-                            ).toISOString()
-                        }
-                    }
-                ];
-            } else {
-                const result = await window.apiRequest(
-                    "/api/me/requests",
-                    { signal }
-                );
-
-                requests = extractCollection(result, "requests");
-                requests = await attachTripDetails(requests, signal);
-            }
+            requests = extractCollection(result, "requests");
+            requests = await attachTripDetails(requests, signal);
 
             if (state.disposed || signal.aborted) {
                 return;
