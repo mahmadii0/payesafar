@@ -35,10 +35,12 @@ GRANT ALL PRIVILEGES ON payesafar.* TO 'payesafar'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Copy the example env file and adjust if needed:
+The executable reads process environment variables, not `.env` automatically. In PowerShell 7, copy the template **only for a new installation**, edit the DSN, and fill `JWT_SECRET` with a new random key (store it privately; reuse it across restarts):
 
 ```powershell
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Generate the secret locally; paste it into the private .env file.
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 ```
 
 Environment variables:
@@ -48,6 +50,10 @@ PORT=8080
 APP_ENV=development
 DATABASE_DSN=payesafar:payesafar@tcp(127.0.0.1:3306)/payesafar?charset=utf8mb4&parseTime=True&loc=UTC
 SESSION_SECURE=false
+JWT_SECRET=
+JWT_ISSUER=payesafar
+JWT_AUDIENCE=payesafar-web
+JWT_TTL_HOURS=168
 ```
 
 `DATABASE_DSN` is the standard GORM MySQL DSN. Keep `parseTime=True` and `loc=UTC`.
@@ -55,6 +61,9 @@ SESSION_SECURE=false
 ## Run
 
 ```powershell
+Get-Content .env | ForEach-Object {
+    if ($_ -match '^([A-Z_]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') }
+}
 go mod download
 go run ./cmd/server
 ```
@@ -65,17 +74,33 @@ Open:
 http://localhost:8080
 ```
 
-The app auto-migrates these tables: `users`, `travel_preferences`, `trips`, and `join_requests`.
+The app auto-migrates these tables: `users`, `travel_preferences`, `trips`, `join_requests`, and `notifications`.
+
+## Safe migration notes
+
+Back up the schema/data first and run the new executable once from the repository root against a development copy. No student-number backfill is required; do not invent numbers. Previous opaque cookies no longer authenticate. GORM auto-migration adds new columns without dropping existing data. `users.student_number` is nullable and unique, so existing users with `NULL` student numbers continue to work while every new registration must provide a valid unique number. MySQL permits multiple `NULL` values in a unique index.
+
+`users.token_version` is added with default `1` and is used to revoke JWTs on logout. Existing zero values are updated to `1` during startup migration.
+
+To verify schema in MySQL:
+
+```sql
+SHOW COLUMNS FROM users;
+SHOW INDEX FROM users;
+SHOW CREATE TABLE notifications;
+SHOW CREATE TABLE join_requests;
+SELECT COUNT(*) FROM users WHERE student_number IS NULL;
+```
 
 ## Quick manual test / seed flow
 
 There is no separate seed command; the UI and API make test data quickly:
 
-1. Register Alice with phone `111-111`.
+1. Register Alice with phone `09111111111` and a valid student number such as `05111055373005`.
 2. Save Alice preferences.
 3. Create a future trip. Use the browser `datetime-local` control or API RFC3339 such as `2027-01-02T15:04:05+03:30`.
 4. Logout.
-5. Register Bob with phone `222-222`.
+5. Register Bob with phone `09222222222` and another valid student number such as `05211055373006`.
 6. Save Bob preferences.
 7. Browse trips, open Alice's trip, send request.
 8. Logout/login as Alice, open "My trips", accept Bob's request.
@@ -83,7 +108,7 @@ There is no separate seed command; the UI and API make test data quickly:
 
 ## Testing
 
-Automated default tests include compatibility scoring, trip validation, time parsing, and privacy response checks without requiring MySQL.
+Automated default tests include compatibility scoring, student-number validation, JWT parsing, trip validation, Tehran time parsing, and privacy response checks without requiring MySQL.
 
 Run:
 
@@ -91,30 +116,35 @@ Run:
 go test ./...
 ```
 
-There is also a broader HTTP handler integration test file behind the `integration` build tag. It uses GORM SQLite for fast in-memory tests and therefore needs CGO enabled on systems using `gorm.io/driver/sqlite`:
+Run the tagged HTTP and migration suite against **a disposable MySQL database** (no CGO needed). Create an empty `payesafar_test` schema and grant a test user privileges there. Tests create isolated, prefixed tables and leave them in that schema for inspection. Never point the suite at a development or production schema.
 
 ```powershell
-$env:CGO_ENABLED=1
-go test -tags integration ./internal/handler
+$env:TEST_MYSQL_DSN='testuser:testpassword@tcp(127.0.0.1:3306)/payesafar_test?parseTime=true&loc=UTC'
+go test -count=1 -tags integration ./internal/handler
 ```
 
-Those integration tests cover registration/login, authenticated access, invalid trips, trip filtering, duplicate and own-trip requests, owner-only request decisions, contact privacy, and capacity enforcement.
+Alternatively unset `TEST_MYSQL_DSN`, install a C compiler, and set `CGO_ENABLED=1` for the SQLite test path (SQLite cannot verify InnoDB locking).
+
+For a real browser smoke test, start the app against a **separate disposable database**. Launch a dedicated Chromium/Edge with a temporary profile and `--remote-debugging-port=9222` (loopback only). With Node 22+ run `node tests/browser-smoke.mjs`. Defaults: `APP_URL=http://localhost:8080`, `CHROMIUM_DEBUG_URL=http://localhost:9222`. This registers test users and trips; close the test browser afterward.
 
 ## API time format
 
-Trip creation accepts RFC3339 timestamps with timezone offset:
+Trip creation accepts Tehran local datetime strings or RFC3339 timestamps with timezone offset:
 
 ```json
 {"departure_at":"2027-01-02T15:04:05+03:30"}
 ```
 
-The server stores departure times in UTC.
+The server stores departure times in UTC and returns `departure_at` formatted explicitly for `Asia/Tehran` with `+03:30`.
 
 ## Security notes for MVP
 
 - Passwords are hashed with bcrypt.
-- Session ID is random and stored in an HTTP-only cookie.
+- JWTs are signed with `JWT_SECRET` and stored only in an HTTP-only cookie.
+- Logout increments `users.token_version`, invalidating existing tokens for that user.
+- Unsafe cookie-authenticated requests enforce same-origin Origin/Referer checks.
 - Server checks authorization on private operations.
 - Phone numbers are excluded from public trip/request responses.
 - Use `SESSION_SECURE=true` behind HTTPS.
-- This MVP uses in-memory session storage; restarting the server logs users out. For production, use a persistent session store.
+
+JWTs use HS256, the configured issuer/audience, and a default lifetime of 168 hours. A logout revokes all existing devices for that user. For HTTPS terminate TLS at a trusted proxy, preserve the public Host, and set `APP_ENV=production` or `SESSION_SECURE=true`. Even login and registration require a matching Origin (or Referer); non-browser clients must supply it.

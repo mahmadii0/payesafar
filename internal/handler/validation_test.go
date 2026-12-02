@@ -45,16 +45,20 @@ func TestParseTimeInputRequiresRFC3339AndStoresUTC(t *testing.T) {
 	if got.Format(time.RFC3339) != "2027-01-02T11:34:05Z" {
 		t.Fatalf("unexpected UTC conversion: %s", got.Format(time.RFC3339))
 	}
-	if _, err := parseTimeInput("2027-01-02 15:04:05"); err == nil {
-		t.Fatal("expected non-RFC3339 timestamp to fail")
+	if got, err := parseTimeInput("2027-01-02 15:04:05"); err != nil || got.Format(time.RFC3339) != "2027-01-02T11:34:05Z" {
+		t.Fatalf("expected Tehran local timestamp to parse, got %s %v", got.Format(time.RFC3339), err)
 	}
 }
 
 func TestPublicResponsesDoNotExposePhone(t *testing.T) {
-	u := model.User{ID: 7, Name: "Alice", Email: "alice@example.edu", Phone: "secret-phone"}
+	sn := "05111055373005"
+	u := model.User{ID: 7, Name: "Alice", Email: "alice@example.edu", Phone: "secret-phone", StudentNumber: &sn}
 	pub := publicUser(u)
 	if _, ok := pub["phone"]; ok {
 		t.Fatal("public user leaked phone")
+	}
+	if _, ok := pub["student_number"]; ok {
+		t.Fatal("public user leaked student number")
 	}
 	own := ownUser(u)
 	if own["phone"] != "secret-phone" {
@@ -62,8 +66,9 @@ func TestPublicResponsesDoNotExposePhone(t *testing.T) {
 	}
 	trip := model.Trip{ID: 1, OwnerID: u.ID, Owner: u, Type: "inter_city", Role: "driver", DestinationCity: "Tehran", DepartureAt: time.Now().UTC().Add(time.Hour), MaxCompanions: 1, Status: "active"}
 	resp := tripResponse(trip, 0, nil, true)
-	if strings.Contains(toString(resp), "secret-phone") {
-		t.Fatal("trip response leaked owner phone")
+	text := toString(resp)
+	if strings.Contains(text, "secret-phone") || strings.Contains(text, sn) {
+		t.Fatal("trip response leaked private owner fields")
 	}
 }
 

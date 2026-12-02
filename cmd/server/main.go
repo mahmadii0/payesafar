@@ -15,7 +15,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("database connection failed: %v", err)
 	}
-	r := handler.NewRouter(db, middleware.NewSessionManager(cfg.SessionSecure))
+	r := handler.NewRouter(db, middleware.NewJWTManager(cfg.JWTSecret, cfg.SessionSecure, cfg.JWTIssuer, cfg.JWTAudience, cfg.JWTTTL))
 	log.Printf("Payesafar listening on http://localhost:%s", cfg.Port)
 	if err := r.Run(":" + cfg.Port); err != nil {
 		log.Fatal(err)
