@@ -54,6 +54,8 @@ func prefillHandler(ai extractor) gin.HandlerFunc {
 		}
 		draft, err := ai.Extract(c.Request.Context(), strings.TrimSpace(input.Description), now)
 		switch {
+		case errors.Is(err, service.ErrEmptyDraft):
+			fail(c, 422, "AI_EMPTY_DRAFT", "هیچ مقدار قابل استفاده‌ای پیدا نشد. فرم را دستی تکمیل کنید.")
 		case errors.Is(err, service.ErrAIDisabled):
 			fail(c, 503, "AI_DISABLED", "دستیار تنظیم نشده است. فرم را دستی تکمیل کنید.")
 		case errors.Is(err, context.DeadlineExceeded):

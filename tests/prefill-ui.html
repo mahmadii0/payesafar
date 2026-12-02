@@ -1,6 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Trip draft UI checks</title>
 <link rel="stylesheet" href="../frontend/css/trip-workspace.css">
 <main></main><output>Running</output>
+<script src="../frontend/js/api.js"></script>
 <script src="../frontend/js/trip-create.js"></script>
 <script>
 (async () => {
@@ -12,25 +13,34 @@
     const key = 'payesafar.tripPrefill.enabled';
     localStorage.removeItem(key);
     let calls = 0, fail = false;
-    window.apiRequest = async (path, {body}) => {
+    let draft = { type:null, role:null, destination:'railway station', departureMode:'scheduled',
+        departureAt:'2099-04-05T18:20:00+03:30', maxCompanions:null, notes:null };
+    window.fetch = async (path, options) => {
         calls++;
-        assert(path === '/api/trips/prefill' && body.description === 'railway station', 'unexpected request');
-        if (fail) throw Error('unavailable');
-        return { type:null, role:null, destination:'railway station', departureMode:'scheduled',
-            departureAt:'2030-04-05T18:20:00+03:30', maxCompanions:null, notes:null };
+        assert(path === '/api/trips/prefill' && JSON.parse(options.body).description === 'railway station' &&
+            options.method === 'POST' && options.credentials === 'same-origin' && options.headers['Content-Type'] === 'application/json', 'unexpected request');
+        if (fail === 'empty') return Response.json({data:null,error:{code:'AI_EMPTY_DRAFT',message:'no usable fields'}}, {status:422});
+        return Response.json(fail ? {data:null,error:{code:'AI_UNAVAILABLE',message:'unavailable'}} : {data:draft,error:null}, {status:fail ? 502 : 200});
     };
     async function submit() {
         q('#tripDescription').value = 'railway station';
+        const layout = q('.trip-create-layout');
+        const shown = new Promise(resolve => {
+            const observer = new MutationObserver(() => {
+                if (!layout.hidden) { observer.disconnect(); resolve(); }
+            });
+            observer.observe(layout, {attributes:true, attributeFilter:['hidden']});
+        });
         q('#tripDescription').form.requestSubmit();
-        await Promise.resolve();
+        await shown;
     }
     let dispose = render();
     assert(!visible('.trip-create-layout'), 'chat must precede form');
     await submit();
-    assert(visible('.trip-create-layout') && q('#departureAt').value === '2030-04-05T18:20', 'Tehran draft');
+    assert(visible('.trip-create-layout') && q('#departureAt').value === '2099-04-05T18:20', 'Tehran draft');
     assert(q('#tripDestination').value === 'railway station', 'destination');
     for (const id of ['tripType','tripRole','maxCompanions','tripNotes']) assert(q('#'+id).value === '', id);
-    assert(!q('.trip-create-form:last-child').checkValidity(), 'missing fields must not be valid');
+    assert(!q('#tripDestination').form.checkValidity(), 'missing fields must not be valid');
     q('#tripDestination').value = 'edited';
     assert(calls === 1 && localStorage.getItem(key) === null, 'draft saved or submitted');
     toggle(); dispose(); dispose = render();
@@ -40,6 +50,34 @@
     dispose(); dispose = render(); fail = true; await submit();
     assert(visible('.trip-create-layout') && q('.trip-form-message').textContent.includes('unavailable'), 'fallback');
     assert(calls === 2 && !q('#tripDestination').value, 'fallback populated a trip');
+    fail = false; dispose(); dispose = render();
+    Object.assign(draft, {type:'inter_city',role:'driver',maxCompanions:3,notes:'light luggage'});
+    await submit();
+    q('#tripType').dispatchEvent(new Event('change'));
+    for (const [id, value] of Object.entries({tripType:'inter_city',tripRole:'driver',tripDestination:'railway station',
+        departureMode:'scheduled', departureAt:'2099-04-05T18:20',maxCompanions:'3',tripNotes:'light luggage'})) {
+        const control = q('#'+id);
+        assert(control.value === value && control.getClientRects().length && !control.disabled, 'not visibly applied: '+id);
+    }
+    for (const empty of [Object.fromEntries(Object.keys(draft).map(k=>[k,null])), {type:'unknown',extra:'ignored'}]) {
+        draft = empty; dispose(); dispose = render(); await submit();
+        assert(visible('.trip-create-layout') && q('.trip-form-message.is-error')?.textContent, 'no usable fields reported as success');
+        q('#tripDestination').value = 'manual'; assert(q('#tripDestination').value === 'manual', 'manual entry');
+    }
+    // Retry from manual entry: unusable suggestions must not wipe existing edits.
+    q('#tripType').value = 'inter_city'; q('#tripRole').value = 'driver';
+    q('#departureMode').value = 'scheduled'; q('#departureAt').value = '2099-04-05T18:20';
+    q('#maxCompanions').value = '4'; q('#tripNotes').value = 'edited notes';
+    toggle(); toggle();
+    draft = {type:'flight', role:null, departureMode:[], departureAt:'2099-02-31T10:00:00+03:30', maxCompanions:100, notes:'x'.repeat(501)};
+    await submit();
+    for (const [id,value] of Object.entries({tripType:'inter_city',tripRole:'driver',tripDestination:'manual',departureMode:'scheduled',departureAt:'2099-04-05T18:20',maxCompanions:'4',tripNotes:'edited notes'})) {
+        assert(q('#'+id).value === value, 'retry overwrote '+id);
+    }
+    assert(q('.trip-form-message.is-error') && calls === 6, 'invalid retry reported success or submitted');
+    fail = 'empty'; toggle(); toggle(); await submit();
+    assert(q('#tripRole').value === 'driver' && q('#tripDestination').value === 'manual' &&
+        visible('.trip-create-layout') && q('.trip-form-message.is-error') && calls === 7, 'empty backend response lost manual edits');
     dispose(); localStorage.removeItem(key); q('output').textContent='PASS';
 })().catch(error => { document.querySelector('output').textContent = 'FAIL: '+error.message; });
 </script>

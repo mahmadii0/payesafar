@@ -447,18 +447,38 @@ window.tripCreateView = (() => {
 
 
     function reviewDraft(state, draft) {
-        for (const name of ["type", "role", "departureMode"]) {
-            const select = state.form.elements[name];
-            if (!select.querySelector('option[value=""]')) {
-                select.prepend(new Option("انتخاب کنید", ""));
+        const received = [], applied = [];
+        for (const [name, control] of Object.entries(state.draftControls)) {
+            const value = draft?.[name];
+            if (value == null) continue;
+            received.push(name);
+            let expected = typeof value === "string" ? value.trim() : "";
+            if (control.tagName === "SELECT") {
+                if (!Array.from(control.options).some(option => !option.disabled && option.value === expected)) continue;
+            } else if (name === "maxCompanions") {
+                expected = Number.isInteger(value) && value >= 1 && value <= 20 ? String(value) : "";
+            } else if (name === "departureAt") {
+                // The server has already converted this instant to Tehran wall time.
+                expected = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}):00\+03:30$/.exec(expected)?.[1] ?? "";
+                if (state.departureMode.value === "immediate" || expected <= getLocalDateTimeValue()) continue;
+            } else if (expected.length > control.maxLength) {
+                continue;
             }
-            select.value = draft[name] ?? "";
+            if (!expected) continue;
+            // Browser inputs can silently blank or sanitize an invalid value.
+            // Probe it off-form rather than destroying a previous edit.
+            if (control.tagName === "INPUT") {
+                const probe = control.cloneNode(false);
+                probe.value = expected;
+                if (probe.value !== expected || !probe.validity.valid) continue;
+            }
+            control.value = expected;
+            if (name === "type") updateFormVisibility(state);
+            if (control.value === expected) applied.push(name);
         }
-        state.destinationInput.value = draft.destination ?? "";
-        state.departureInput.value = draft.departureAt?.slice(0, 16) ?? "";
-        state.form.elements.maxCompanions.value = draft.maxCompanions ?? "";
-        state.form.elements.notes.value = draft.notes ?? "";
         updateFormVisibility(state);
+        if (window.tripPrefillDebug === true) console.debug("Trip prefill", {received, applied});
+        return applied.length;
     }
 
     function setupAssistant(page, layout, state) {
@@ -492,6 +512,27 @@ window.tripCreateView = (() => {
         page.insertBefore(panel, layout);
 
         let request;
+        // Manual mode starts with intentional defaults. Clear untouched defaults
+        // once on the first draft, not on every missing or invalid suggestion.
+        const untouched = new Map([state.typeSelect, state.roleSelect, state.departureMode,
+            state.draftControls.maxCompanions].map(control => [control, control.value]));
+        const markEdited = event => untouched.delete(event.target);
+        state.form.addEventListener("input", markEdited);
+        state.form.addEventListener("change", markEdited);
+        function prepareDraft() {
+            for (const [control, initial] of untouched) {
+                if (control.value === initial) control.value = "";
+            }
+            untouched.clear();
+            for (const select of [state.typeSelect, state.roleSelect, state.departureMode]) {
+                if (!select.querySelector('option[value=""]')) {
+                    const current = select.value;
+                    select.prepend(new Option("انتخاب کنید", ""));
+                    select.value = current;
+                }
+            }
+            updateFormVisibility(state);
+        }
         function display(ask) {
             request?.abort();
             request = null;
@@ -520,12 +561,18 @@ window.tripCreateView = (() => {
                     method: "POST", body: { description: text.value }, signal: controller.signal
                 });
                 if (controller.signal.aborted) return;
-                reviewDraft(state, draft);
+                prepareDraft();
+                const applied = reviewDraft(state, draft);
                 display(false);
+                if (!applied) {
+                    showMessage(state, "هیچ مقدار قابل استفاده‌ای پیدا نشد. فرم را دستی تکمیل کن.");
+                    return;
+                }
                 showMessage(state, "پیش‌نویس آماده است. مقادیر را بررسی و موارد خالی را تکمیل کن.", "success");
             } catch (error) {
                 if (controller.signal.aborted) return;
                 display(false);
+                if (error.code === "AI_EMPTY_DRAFT") prepareDraft();
                 showMessage(state, error.message + " می‌توانی فرم را دستی تکمیل کنی.");
             } finally {
                 if (!request || request === controller) send.textContent = "دریافت پیش‌نویس";
@@ -592,6 +639,11 @@ window.tripCreateView = (() => {
         state.message.setAttribute("role", "alert");
 
         const form = buildForm(state);
+        state.draftControls = {
+            type: state.typeSelect, role: state.roleSelect, destination: state.destinationInput,
+            departureMode: state.departureMode, departureAt: state.departureInput,
+            maxCompanions: form.elements.namedItem("maxCompanions"), notes: form.elements.namedItem("notes")
+        };
 
         const formLayout = createElement(
             "div",

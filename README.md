@@ -156,3 +156,19 @@ Set `OPENAI_API_KEY` in the server environment and restart. `OPENAI_MODEL` defau
 On **Create a Trip**, only the explicit draft button sends the description to the provider. The assistant does not send account details, save descriptions, or book trips. The browser remembers only the switch setting. Skip, disable, or continue manually after an error. Review every suggestion: schema validation checks structure and allowed values, not the correctness of a model’s interpretation.
 
 `POST /api/trips/prefill` accepts `{"description":"…"}` under the existing cookie and same-origin protections. The response `data` has the seven nullable **form** keys `type`, `role`, `destination`, `departureMode`, `departureAt`, `maxCompanions`, and `notes`. The final form still submits separately to `/api/trips`. Limits: 1,200 characters, five calls per authenticated user per calendar minute per server process, 15-second provider timeout. Do not include contact details or other personal data. Provider processing is subject to your provider account’s data policy.
+
+**Trip form mapping.** The draft key is also the control's HTML `name`. IDs are assigned by `buildForm`, not by the Persian labels.
+
+| Draft key / name | Control ID | Accepted value | Final create request key |
+|---|---|---|---|
+| `type` | `tripType` | select: `intra_city`, `inter_city` | `type` |
+| `role` | `tripRole` | select: `driver`, `passenger` | `role` |
+| `destination` | `tripDestination` | text, 120 characters (100 inter-city) | `destination_text` or `destination_city` |
+| `departureMode` | `departureMode` | select: `immediate`, `scheduled`; immediate unavailable inter-city | `departure_mode` |
+| `departureAt` | `departureAt` | Tehran RFC3339 → `datetime-local` at minute precision | `departure_at` |
+| `maxCompanions` | `maxCompanions` | number, integer 1–20 | `max_companions` |
+| `notes` | `tripNotes` | textarea, 500 characters | `notes` |
+
+`tripDescription` is assistant input only; the University origin is not editable. The server reads `choices[0].message.content` only from a completed, non-refused Chat Completion. It requests the strict schema, rejects extra keys and normalizes only recognized values (including exact Persian option labels). Missing, mistyped or ungrounded suggestions stay null without discarding independent valid values. An empty draft returns `422 AI_EMPTY_DRAFT`. The browser removes untouched manual defaults once for draft review and applies only valid suggestions to the mounted controls; an empty retry does not erase edits. To exercise the actual dashboard and Go handler together, set `PREFILL_CHROME` to a Chromium executable and run `go test -count=1 ./internal/handler -run TestPrefillDashboardBrowser` (local mocked provider, no database or credentials required).
+
+On failure check the server log for the provider status (`0` means no HTTP response), sanitized reason and request ID (fingerprinted for nonstandard IDs). Check the provider/model supports strict JSON Schema on `/chat/completions`; a compatible base URL alone does not guarantee this. `APP_ENV=development` also logs successful provider status. For local debugging, set `window.tripPrefillDebug = true` in DevTools before submitting: the console lists recognized non-null keys received and keys actually applied, never their values. Open `tests/prefill-ui.html` in Chrome to run the browser regression against mocked HTTP responses without an account or API key.
