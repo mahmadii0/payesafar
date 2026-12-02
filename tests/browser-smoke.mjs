@@ -24,7 +24,7 @@ async function login(i){await fill('#loginEmail',email(i));await fill('#loginPas
 try {
  await send('Emulation.setTimezoneOverride',{timezoneId:'America/Los_Angeles'});
  await send('Page.navigate',{url:base+'/login.html'});await register(1);
- await route('/create-trip','#tripType');await fill('#tripType','inter_city');await fill('#tripDestination',dest);
+ await route('/create-trip','#tripType');if(await js('!document.querySelector("#skipTripAssistant").closest("form").hidden')) await click('#skipTripAssistant');await fill('#tripType','inter_city');await fill('#tripDestination',dest);
  const wall=new Date(Date.now()+86400000).toISOString().slice(0,10)+'T17:42';await fill('#departureAt',wall);await click('.trip-submit-button');await wait(q('.trip-lobby-page'));const lobby=await js('location.hash.slice(1)');await logout();
  await register(2);await route('/discover','#discoverFilters');await wait(q('.trip-row'));await fill('#filterDestination',dest);await click('#discoverFilters [type=submit]');await click('.trip-details-button');await wait(q('.compatibility-score'));
  assert.match(await js(`${q('.trip-dialog-body')}.textContent`),/۱۷:۴۲/);await click('.dialog-close');await click('.trip-request-button');await wait(q('.trip-cancel-button'));await logout();

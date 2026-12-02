@@ -165,11 +165,11 @@ window.tripCreateView = (() => {
         const isInterCity = type === "inter_city";
 
         state.destinationInput.maxLength = isInterCity ? 100 : 120;
-        state.cityLabel.textContent = isInterCity
+        state.cityLabel.textContent = !type ? "مقصد" : isInterCity
             ? "شهر مقصد"
             : "مقصد درون‌شهری";
 
-        state.destinationInput.placeholder = isInterCity
+        state.destinationInput.placeholder = !type ? "نام مقصد" : isInterCity
             ? "مثلاً اصفهان"
             : "مثلاً ایستگاه راه‌آهن، میدان آزادی...";
 
@@ -179,12 +179,12 @@ window.tripCreateView = (() => {
 
         immediateOption.disabled = isInterCity;
 
-        if (isInterCity) {
+        if (isInterCity && state.departureMode.value === "immediate") {
             state.departureMode.value = "scheduled";
         }
 
-        const needsSchedule = isInterCity ||
-            state.departureMode.value === "scheduled";
+        const needsSchedule = isInterCity || state.departureMode.value === "scheduled" ||
+            (!state.departureMode.value && Boolean(state.departureInput.value));
 
         state.departureField.hidden = !needsSchedule;
         state.departureInput.required = needsSchedule;
@@ -446,6 +446,94 @@ window.tripCreateView = (() => {
     }
 
 
+    function reviewDraft(state, draft) {
+        for (const name of ["type", "role", "departureMode"]) {
+            const select = state.form.elements[name];
+            if (!select.querySelector('option[value=""]')) {
+                select.prepend(new Option("انتخاب کنید", ""));
+            }
+            select.value = draft[name] ?? "";
+        }
+        state.destinationInput.value = draft.destination ?? "";
+        state.departureInput.value = draft.departureAt?.slice(0, 16) ?? "";
+        state.form.elements.maxCompanions.value = draft.maxCompanions ?? "";
+        state.form.elements.notes.value = draft.notes ?? "";
+        updateFormVisibility(state);
+    }
+
+    function setupAssistant(page, layout, state) {
+        const key = "payesafar.tripPrefill.enabled";
+        const panel = createElement("section", "trip-form-section");
+        const label = createElement("label", "trip-form-label");
+        const toggle = createElement("input");
+        toggle.type = "checkbox";
+        toggle.setAttribute("role", "switch");
+        toggle.checked = true;
+        try { toggle.checked = localStorage.getItem(key) !== "off"; } catch { /* Storage is optional. */ }
+        label.append(toggle, " دستیار هوش مصنوعی ثبت سفر");
+
+        const chat = createElement("form", "trip-create-form");
+        const text = createElement("textarea", "trip-form-control");
+        text.id = "tripDescription";
+        text.rows = 3;
+        text.required = true;
+        text.maxLength = 1200;
+        text.placeholder = "مثلاً: تا بیست دقیقه دیگر می‌خواهم به ایستگاه راه‌آهن بروم.";
+        const send = createElement("button", "button button-primary", "دریافت پیش‌نویس");
+        send.type = "submit";
+        const skip = createElement("button", "button button-outline", "رد شدن و تکمیل دستی");
+        skip.id = "skipTripAssistant";
+        skip.type = "button";
+        const actions = createElement("div", "trip-form-actions");
+        actions.append(send, skip);
+        chat.append(createField("سفرت را توضیح بده", text,
+            "فقط با ارسال، متن برای OpenAI فرستاده می‌شود. اطلاعات شخصی ننویس. پیش‌نویس قابل ویرایش است و سفر را ثبت نمی‌کند."), actions);
+        panel.append(label, chat);
+        page.insertBefore(panel, layout);
+
+        let request;
+        function display(ask) {
+            request?.abort();
+            request = null;
+            send.disabled = false;
+            send.textContent = "دریافت پیش‌نویس";
+            text.value = "";
+            chat.hidden = !ask;
+            layout.hidden = ask;
+        }
+        display(toggle.checked);
+        toggle.onchange = () => {
+            try { localStorage.setItem(key, toggle.checked ? "on" : "off"); } catch { /* Private browsing. */ }
+            clearMessage(state);
+            display(toggle.checked);
+        };
+        skip.onclick = () => display(false);
+        chat.onsubmit = async event => {
+            event.preventDefault();
+            if (request) return;
+            const controller = new AbortController();
+            request = controller;
+            send.disabled = true;
+            send.textContent = "در حال آماده‌سازی…";
+            try {
+                const draft = await window.apiRequest("/api/trips/prefill", {
+                    method: "POST", body: { description: text.value }, signal: controller.signal
+                });
+                if (controller.signal.aborted) return;
+                reviewDraft(state, draft);
+                display(false);
+                showMessage(state, "پیش‌نویس آماده است. مقادیر را بررسی و موارد خالی را تکمیل کن.", "success");
+            } catch (error) {
+                if (controller.signal.aborted) return;
+                display(false);
+                showMessage(state, error.message + " می‌توانی فرم را دستی تکمیل کنی.");
+            } finally {
+                if (!request || request === controller) send.textContent = "دریافت پیش‌نویس";
+            }
+        };
+        return () => request?.abort();
+    }
+
     function render(container, context) {
         container.replaceChildren();
 
@@ -575,9 +663,7 @@ window.tripCreateView = (() => {
 
         updateFormVisibility(state);
 
-        return () => {
-            state.form.removeEventListener("submit", handleSubmit);
-        };
+        return setupAssistant(page, formLayout, state);
     }
 
 

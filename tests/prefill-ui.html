@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>Trip draft UI checks</title>
+<link rel="stylesheet" href="../frontend/css/trip-workspace.css">
+<main></main><output>Running</output>
+<script src="../frontend/js/trip-create.js"></script>
+<script>
+(async () => {
+    const q = selector => document.querySelector(selector);
+    const assert = (ok, why) => { if (!ok) throw Error(why); };
+    const render = () => tripCreateView.render(q('main'), {});
+    const visible = sel => getComputedStyle(q(sel)).display !== 'none';
+    const toggle = () => q('[role=switch]').click();
+    const key = 'payesafar.tripPrefill.enabled';
+    localStorage.removeItem(key);
+    let calls = 0, fail = false;
+    window.apiRequest = async (path, {body}) => {
+        calls++;
+        assert(path === '/api/trips/prefill' && body.description === 'railway station', 'unexpected request');
+        if (fail) throw Error('unavailable');
+        return { type:null, role:null, destination:'railway station', departureMode:'scheduled',
+            departureAt:'2030-04-05T18:20:00+03:30', maxCompanions:null, notes:null };
+    };
+    async function submit() {
+        q('#tripDescription').value = 'railway station';
+        q('#tripDescription').form.requestSubmit();
+        await Promise.resolve();
+    }
+    let dispose = render();
+    assert(!visible('.trip-create-layout'), 'chat must precede form');
+    await submit();
+    assert(visible('.trip-create-layout') && q('#departureAt').value === '2030-04-05T18:20', 'Tehran draft');
+    assert(q('#tripDestination').value === 'railway station', 'destination');
+    for (const id of ['tripType','tripRole','maxCompanions','tripNotes']) assert(q('#'+id).value === '', id);
+    assert(!q('.trip-create-form:last-child').checkValidity(), 'missing fields must not be valid');
+    q('#tripDestination').value = 'edited';
+    assert(calls === 1 && localStorage.getItem(key) === null, 'draft saved or submitted');
+    toggle(); dispose(); dispose = render();
+    assert(visible('.trip-create-layout') && !q('[role=switch]').checked, 'manual preference');
+    toggle(); q('#skipTripAssistant').click();
+    assert(visible('.trip-create-layout') && calls === 1, 'skip called provider');
+    dispose(); dispose = render(); fail = true; await submit();
+    assert(visible('.trip-create-layout') && q('.trip-form-message').textContent.includes('unavailable'), 'fallback');
+    assert(calls === 2 && !q('#tripDestination').value, 'fallback populated a trip');
+    dispose(); localStorage.removeItem(key); q('output').textContent='PASS';
+})().catch(error => { document.querySelector('output').textContent = 'FAIL: '+error.message; });
+</script>

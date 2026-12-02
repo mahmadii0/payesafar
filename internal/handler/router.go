@@ -51,6 +51,7 @@ func NewRouter(db *gorm.DB, authManager *middleware.JWTManager) *gin.Engine {
 	protected.GET("/me", s.Me)
 	protected.PUT("/me/preferences", s.PutPreferences)
 	protected.POST("/trips", s.CreateTrip)
+	protected.POST("/trips/prefill", prefillHandler(service.NewTripAssistant()))
 	protected.GET("/trips", s.ListTrips)
 	protected.GET("/trips/:id", s.GetTrip)
 	protected.GET("/me/trips", s.MyTrips)

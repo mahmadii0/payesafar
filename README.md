@@ -148,3 +148,11 @@ The server stores departure times in UTC and returns `departure_at` formatted ex
 - Use `SESSION_SECURE=true` behind HTTPS.
 
 JWTs use HS256, the configured issuer/audience, and a default lifetime of 168 hours. A logout revokes all existing devices for that user. For HTTPS terminate TLS at a trusted proxy, preserve the public Host, and set `APP_ENV=production` or `SESSION_SECURE=true`. Even login and registration require a matching Origin (or Referer); non-browser clients must supply it.
+
+## Optional trip-form assistant
+
+Set `OPENAI_API_KEY` in the server environment and restart. `OPENAI_MODEL` defaults to `gpt-4o-mini`; choose a Chat Completions model supporting strict Structured Outputs. `OPENAI_BASE_URL` defaults to `https://api.openai.com/v1` (the server appends `/chat/completions`). Override only with a trusted provider; it receives the API key. No migration is required.
+
+On **Create a Trip**, only the explicit draft button sends the description to the provider. The assistant does not send account details, save descriptions, or book trips. The browser remembers only the switch setting. Skip, disable, or continue manually after an error. Review every suggestion: schema validation checks structure and allowed values, not the correctness of a model’s interpretation.
+
+`POST /api/trips/prefill` accepts `{"description":"…"}` under the existing cookie and same-origin protections. The response `data` has the seven nullable **form** keys `type`, `role`, `destination`, `departureMode`, `departureAt`, `maxCompanions`, and `notes`. The final form still submits separately to `/api/trips`. Limits: 1,200 characters, five calls per authenticated user per calendar minute per server process, 15-second provider timeout. Do not include contact details or other personal data. Provider processing is subject to your provider account’s data policy.

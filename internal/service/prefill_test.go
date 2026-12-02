@@ -1,0 +1,69 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+const description = "من میخوام همین امروز تا بیست دقیقه دیگه برم ایستگاه راه آهن"
+const stationDraft = `{"type":null,"role":null,"destination":"ایستگاه راه آهن","departureMode":"scheduled","departureAt":"2027-01-02T10:20:00+03:30","maxCompanions":null,"notes":null}`
+
+func TestPrefillProviderContract(t *testing.T) {
+	now, _ := time.Parse(time.RFC3339, "2027-01-02T06:30:00Z")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer test-only" || r.Header.Get("Cookie") != "" {
+			t.Error("unexpected outbound request")
+		}
+		var body struct {
+			Model    string
+			Messages []struct{ Role, Content string }
+			Format   struct {
+				Type   string
+				Schema struct {
+					Strict bool
+					Schema struct {
+						Extra    bool `json:"additionalProperties"`
+						Required []string
+					}
+				} `json:"json_schema"`
+			} `json:"response_format"`
+		}
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body.Model != "gpt-4o-mini" || body.Format.Type != "json_schema" || !body.Format.Schema.Strict || body.Format.Schema.Schema.Extra || len(body.Format.Schema.Schema.Required) != 7 {
+			t.Error("missing structured outputs contract")
+		}
+		if len(body.Messages) != 2 || body.Messages[0].Role != "system" || !strings.Contains(body.Messages[0].Content, "2027-01-02T10:00:00+03:30") || body.Messages[1].Role != "user" || body.Messages[1].Content != description {
+			t.Error("wrong prompt context")
+		}
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]string{"content": stationDraft}}}})
+	}))
+	defer server.Close()
+	t.Setenv("OPENAI_BASE_URL", server.URL+"/v1/")
+	t.Setenv("OPENAI_API_KEY", "test-only")
+	t.Setenv("OPENAI_MODEL", "")
+	d, err := NewTripAssistant().Extract(context.Background(), description, now)
+	if err != nil || d.Destination == nil || d.Type != nil || d.Role != nil || d.Capacity != nil {
+		t.Fatalf("unexpected draft/error: %v", err)
+	}
+}
+
+func TestInvalidDraft(t *testing.T) {
+	now := time.Date(2027, 1, 2, 6, 30, 0, 0, time.UTC)
+	for _, raw := range []string{`{}`, strings.Replace(stationDraft, `"type":null`, `"origin":"home"`, 1), strings.Replace(stationDraft, `"role":null`, `"role":"pilot"`, 1), strings.Replace(stationDraft, `"maxCompanions":null`, `"maxCompanions":21`, 1), strings.Replace(stationDraft, "+03:30", "Z", 1), strings.Replace(stationDraft, "2027-", "2025-", 1), strings.Replace(stationDraft, "ایستگاه راه آهن", "Tehran", 1), strings.Replace(stationDraft, "scheduled", "immediate", 1)} {
+		if _, err := validateDraft([]byte(raw), description, now); err == nil {
+			t.Error("invalid draft accepted:", raw)
+		}
+	}
+}
+
+func TestPrivateDescription(t *testing.T) {
+	for _, s := range []string{"", strings.Repeat("ش", 1201), "call +98 (912) 123-4567", "شماره ۰۵۱۱۱۰۵۵۳۷۳۰۰۵", "eyJabc.abcdef.test"} {
+		if ValidDescription(s) {
+			t.Error("private or invalid input accepted")
+		}
+	}
+}

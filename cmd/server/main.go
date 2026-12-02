@@ -7,9 +7,11 @@ import (
 	"payesafar/internal/database"
 	"payesafar/internal/handler"
 	"payesafar/internal/middleware"
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	_ = godotenv.Load()
 	cfg := config.Load()
 	db, err := database.OpenMySQL(cfg.DatabaseDSN)
 	if err != nil {
